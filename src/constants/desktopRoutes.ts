@@ -60,6 +60,7 @@ export const DESKTOP_VIEW_PATHS = [
   '/friends/:friendUserId',
   '/my-posts',
   '/festival',
+  '/festival/search',
   '/festival/detail/:festivalId',
   '/festival/detail/:festivalId/courses',
   '/admin/event-registration/place-selection',

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { IoSearch } from 'react-icons/io5';
 
 import {
   ContentCard,
@@ -10,6 +11,10 @@ import {
 } from '../../../components/common';
 import { COURSE_REGION_RECENT_SEARCH_STORAGE_KEY } from '../../../constants/recentSearches';
 import { useGlobalScale } from '../../../hooks/useGlobalScale';
+import { useIsDesktop } from '../../../hooks/useIsDesktop';
+import DesktopPageShell from '../../../components/layout/desktop/DesktopPageShell';
+import DesktopFilterDropdown from '../../../components/layout/desktop/DesktopFilterDropdown';
+import DesktopFilterChip from '../../../components/layout/desktop/DesktopFilterChip';
 import { useIsAdmin } from '../../../hooks/useMyProfile';
 import { useContentDelete } from '../../../hooks/useContentDelete';
 import { useCultureContents } from '../../../hooks/useCultureContents';
@@ -32,6 +37,12 @@ import type { ContentCategory, ContentSort } from '../../../types/content.type';
 import { FestivalFilterBar } from '../components';
 import { FESTIVAL_RECENT_SEARCH_STORAGE_KEY } from '../constants/search';
 import { FESTIVAL_SKELETON_ITEMS } from '../constants/ui';
+import {
+  festivalCategoryOptions,
+  festivalSortOptions,
+  getFestivalSortLabel,
+} from '../constants/filters';
+import FestivalDesktopCard from '../desktop/FestivalDesktopCard';
 import useFestivalFilters from '../hooks/useFestivalFilters';
 
 const PAGE_PADDING_X = 24;
@@ -67,6 +78,7 @@ const sortByFilterValue: Record<string, ContentSort> = {
 
 function FestivalSearchPage() {
   const scale = useGlobalScale();
+  const isDesktop = useIsDesktop();
   const navigate = useNavigate();
   const isAdmin = useIsAdmin();
   const { getLiked, toggleLike } = useContentLikeToggle();
@@ -88,6 +100,14 @@ function FestivalSearchPage() {
   const regionLabel =
     region && subRegion ? `${region} ${subRegion}` : subRegion || region;
   const displaySearchQuery = keyword || regionLabel;
+  const [desktopSearch, setDesktopSearch] = useState({
+    source: displaySearchQuery,
+    value: displaySearchQuery,
+  });
+  const desktopSearchValue =
+    desktopSearch.source === displaySearchQuery
+      ? desktopSearch.value
+      : displaySearchQuery;
   const {
     regionId,
     isPending: isRegionPending,
@@ -194,6 +214,132 @@ function FestivalSearchPage() {
       ),
     });
   };
+
+  if (isDesktop) {
+    return (
+      <>
+        <DesktopPageShell contentWidth={1048}>
+          <div className="flex flex-col gap-[32px] pt-[60px]">
+            <header className="flex flex-col gap-[6px]">
+              <h1 className="text-[32px] leading-[38px] font-semibold text-black">
+                어디로 떠나볼까요?
+              </h1>
+              <p className="text-gray-5 text-[20px] leading-[1.5] font-medium">
+                다양한 지역의 행사를 만나보세요
+              </p>
+            </header>
+            <form
+              role="search"
+              className="border-gray-2 flex h-[48px] items-center gap-[10px] rounded-[12px] border px-[14px]"
+              onSubmit={(event) => {
+                event.preventDefault();
+                handleSearch(desktopSearchValue);
+              }}
+            >
+              <IoSearch
+                aria-hidden="true"
+                className="text-gray-4 shrink-0 text-[24px]"
+              />
+              <input
+                aria-label="행사명 또는 지역명 검색"
+                type="search"
+                value={desktopSearchValue}
+                onChange={(event) =>
+                  setDesktopSearch({
+                    source: displaySearchQuery,
+                    value: event.target.value,
+                  })
+                }
+                placeholder="행사명 또는 지역명을 검색해 주세요"
+                className="text-gray-4 min-w-0 flex-1 bg-transparent text-[14px] font-medium outline-none"
+              />
+            </form>
+            <section
+              aria-label="추천 행사 검색 결과"
+              className="flex flex-col gap-[32px]"
+            >
+              <div className="flex flex-wrap items-center gap-[16px]">
+                <DesktopFilterDropdown
+                  label="정렬"
+                  options={festivalSortOptions.map((item) => item.label)}
+                  value={getFestivalSortLabel(selectedFilters.sort)}
+                  onChange={(label) => {
+                    const option = festivalSortOptions.find(
+                      (item) => item.label === label
+                    );
+                    if (option) {
+                      handleSortSelect(option.value);
+                      if (option.value === 'DISTANCE')
+                        void requestCoordinates();
+                    }
+                  }}
+                />
+                {festivalCategoryOptions.map((option) => (
+                  <DesktopFilterChip
+                    key={option.value}
+                    label={option.label}
+                    selected={selectedFilters.category === option.value}
+                    onClick={() => handleCategorySelect(option.value)}
+                  />
+                ))}
+              </div>
+              {isRegionError || isError ? (
+                <p role="alert" className="text-main-5 py-[32px] text-center">
+                  행사 목록을 불러오지 못했어요.
+                </p>
+              ) : null}
+              {hasEmptyResult ? (
+                <p className="text-gray-4 py-[32px] text-center">
+                  검색 결과가 없습니다.
+                </p>
+              ) : null}
+              <div className="grid grid-cols-3 gap-[24px]">
+                {isPending
+                  ? FESTIVAL_SKELETON_ITEMS.map((item) => (
+                      <div
+                        key={item}
+                        aria-hidden="true"
+                        className="bg-gray-2 h-[350px] animate-pulse rounded-[12px]"
+                      />
+                    ))
+                  : festivals.map((festival) => (
+                      <FestivalDesktopCard
+                        key={festival.contentId}
+                        image={festival.thumbnailImageUrl}
+                        title={festival.title}
+                        startDate={festival.startDate}
+                        endDate={festival.endDate}
+                        regionName={festival.regionName}
+                        tags={toContentTagIds(festival.hashtags)}
+                        isAdmin={festival.canManage || isAdmin}
+                        liked={getLiked(festival.contentId, festival.isLiked)}
+                        onClick={() =>
+                          navigate(buildFestivalDetailPath(festival.contentId))
+                        }
+                        onLikeClick={() =>
+                          toggleLike(
+                            festival.contentId,
+                            getLiked(festival.contentId, festival.isLiked)
+                          )
+                        }
+                        onEdit={() => void editFestival(festival.contentId)}
+                        onDelete={() => requestDelete(festival.contentId)}
+                      />
+                    ))}
+              </div>
+              {isFetchingNextPage ? (
+                <p className="text-gray-4 text-center">
+                  행사를 더 불러오는 중이에요.
+                </p>
+              ) : null}
+              <div ref={loadMoreRef} className="h-[40px]" aria-hidden="true" />
+            </section>
+          </div>
+        </DesktopPageShell>
+        <FestivalDeleteDialog {...dialogProps} />
+      </>
+    );
+  }
 
   return (
     <>
