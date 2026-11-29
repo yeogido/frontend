@@ -140,7 +140,12 @@ function AppRouter() {
 
         <Route
           path="/local-course/search"
-          element={<LocalCourseSearchPage />}
+          element={
+            <Responsive
+              desktop={<LocalCourseDesktopPage searchMode />}
+              mobile={<LocalCourseSearchPage />}
+            />
+          }
         />
 
         <Route
