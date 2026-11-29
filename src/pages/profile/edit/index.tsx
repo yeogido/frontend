@@ -254,7 +254,7 @@ function ProfileEditPage() {
               type="button"
               disabled={!canSave}
               onClick={() => void handleSave()}
-              className="bg-main-2 text-main-5 disabled:text-main-4 rounded-[8px] px-[12px] py-[10px] text-[16px] font-semibold"
+              className="bg-main-2 text-main-5 disabled:text-main-4 rounded-[8px] px-[12px] py-[10px] text-[16px] leading-[19px] font-semibold"
             >
               프로필 저장
             </button>
