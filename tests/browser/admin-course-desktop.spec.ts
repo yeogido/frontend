@@ -10,14 +10,14 @@ test.beforeEach(async ({ page }) => {
             Status: { OK: 'OK', ZERO_RESULT: 'ZERO_RESULT' },
             Places: class {
               keywordSearch(
-                _query: string,
+                query: string,
                 done: (items: object[], status: string) => void
               ) {
                 done(
                   [
                     {
-                      id: 'place-1',
-                      place_name: '경포해변',
+                      id: query === '안목' ? 'place-2' : 'place-1',
+                      place_name: query === '안목' ? '안목해변' : '경포해변',
                       road_address_name: '강원 강릉시',
                       address_name: '',
                       category_group_code: 'AT4',
@@ -104,7 +104,7 @@ test('desktop admin starts registration and retains the chosen region and form d
   await page.getByLabel('코스의 이름을 알려주세요').fill('강릉 여행');
   await page.getByLabel('코스를 한마디로 소개해주세요').fill('바다 여행');
   await page.locator('#course-duration').click();
-  await page.getByRole('option', { name: '당일치기' }).click();
+  await page.getByRole('option', { name: '1박 2일' }).click();
   await page.locator('#visit-start-month').click();
   await page.getByRole('option', { name: '1월', exact: true }).click();
   await page.locator('#visit-end-month').click();
@@ -126,11 +126,11 @@ test('desktop admin starts registration and retains the chosen region and form d
   await page.getByRole('button', { name: '봄 키워드' }).click();
   await page.getByRole('button', { name: '코스 선택하기' }).click();
   await expect(
-    page.getByRole('heading', { name: '코스에 방문할 행사를 등록해 주세요' })
+    page.getByRole('heading', { name: '1일차에 방문할 행사를 등록해 주세요' })
   ).toBeVisible();
   await page.getByRole('button', { name: '건너뛰기' }).click();
   await expect(
-    page.getByRole('heading', { name: '코스에 방문할 장소를 등록해 주세요' })
+    page.getByRole('heading', { name: '1일차에 방문할 장소를 등록해 주세요' })
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: '장소 등록하기' })
@@ -146,17 +146,45 @@ test('desktop admin starts registration and retains the chosen region and form d
   await page.getByRole('button', { name: '사진 없이 계속하기' }).click();
   await page.getByRole('button', { name: '장소 등록하기' }).click();
   await expect(
+    page.getByRole('heading', { name: '2일차에 방문할 행사를 등록해 주세요' })
+  ).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByRole('region', { name: '추가된 장소' }).getByText('경포해변')
+  ).toBeVisible();
+  await page.getByRole('button', { name: '장소 등록하기' }).click();
+  await expect(
+    page.getByRole('heading', { name: '2일차에 방문할 행사를 등록해 주세요' })
+  ).toBeVisible();
+  await page.getByRole('button', { name: '건너뛰기' }).click();
+  await expect(
+    page.getByRole('heading', { name: '2일차에 방문할 장소를 등록해 주세요' })
+  ).toBeVisible();
+  await expect(page.getByText('경포해변')).toHaveCount(0);
+  await page.getByLabel('장소명 검색').fill('안목');
+  await page.getByRole('button', { name: '안목해변 추가' }).click();
+  await page.getByRole('button', { name: '사진 없이 계속하기' }).click();
+  await page.getByRole('button', { name: '장소 등록하기' }).click();
+  await expect(
     page.getByRole('heading', { name: '방문 순서를 설정해 주세요' })
   ).toBeVisible();
-  await expect(page.getByText('경포해변')).toBeVisible();
+  await expect(
+    page
+      .locator('section')
+      .filter({ has: page.getByRole('heading', { name: '1일차' }) })
+      .getByText('경포해변')
+  ).toBeVisible();
+  await expect(
+    page
+      .locator('section')
+      .filter({ has: page.getByRole('heading', { name: '2일차' }) })
+      .getByText('안목해변')
+  ).toBeVisible();
   await expect(page.locator('img[src*="event-thumbnail"]')).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: '코스 등록하기' })
   ).toBeEnabled();
-  await page.goBack();
-  await page.goBack();
-  await page.goBack();
-  await page.goBack();
+  for (let i = 0; i < 6; i++) await page.goBack();
   await expect(page.getByLabel('코스의 이름을 알려주세요')).toHaveValue(
     '강릉 여행'
   );

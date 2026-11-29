@@ -36,7 +36,12 @@ import SelectionResultCard from '../../../local-recommendation/components/Select
 import PlacePhotoModal from '../../../local-recommendation/place-selection/components/PlacePhotoModal';
 import { usePlacePhotoModal } from '../../../local-recommendation/place-selection/hooks/usePlacePhotoModal';
 import { usePlaceSearch } from '../../../local-recommendation/place-selection/hooks/usePlaceSearch';
-import type { AdminCoursePlaceItem } from '../types';
+import {
+  VISIT_EVENT_PLACE_ID_PREFIX,
+  type AdminCoursePlaceItem,
+} from '../types';
+import { useAdminSelectionDay } from '../useAdminSelectionDay';
+import { buildAdminVisitEvents } from '../visit-order/buildAdminVisitEvents';
 
 // Figma 390 디자인 기준 리터럴 px
 const STATUS_MESSAGE_FONT_SIZE = 14;
@@ -180,6 +185,10 @@ function getCategoryFallbackIcon(categoryGroupCode: string, scale: number) {
 
 function AdminCoursePlaceSelectionPage() {
   const navigate = useNavigate();
+  const { day, dayIndex, totalDays } = useAdminSelectionDay();
+  const visitOrder = useAdminCourseRegistrationStore(
+    (state) => state.visitOrder
+  );
   const scale = useGlobalScale();
   const isDesktop = useIsDesktop();
   const region = useAdminCourseRegistrationStore((state) => state.region);
@@ -188,6 +197,11 @@ function AdminCoursePlaceSelectionPage() {
   );
   const setSelectedPlacesInStore = useAdminCourseRegistrationStore(
     (state) => state.setSelectedPlaces
+  );
+  const selectedPlacesForDay = selectedPlaces.filter((place) =>
+    (visitOrder[dayIndex] ?? []).some(
+      (item) => item.id === `${VISIT_EVENT_PLACE_ID_PREFIX}${place.id}`
+    )
   );
   const { query, setQuery, searchResults, isLoading, hasError } =
     usePlaceSearch();
@@ -249,14 +263,19 @@ function AdminCoursePlaceSelectionPage() {
       return;
     }
 
-    setSelectedPlacesInStore([
-      ...selectedPlaces,
-      {
-        ...pendingPlace,
-        photoFile: pendingImageFile,
-        photoPreviewUrl: pendingImagePreviewUrl,
-      },
-    ]);
+    const place = {
+      ...pendingPlace,
+      photoFile: pendingImageFile,
+      photoPreviewUrl: pendingImagePreviewUrl,
+    };
+    setSelectedPlacesInStore([...selectedPlaces, place]);
+    const state = useAdminCourseRegistrationStore.getState();
+    const item = buildAdminVisitEvents([place], [], '')[0][0];
+    state.setVisitOrder(
+      state.visitOrder.map((items, index) =>
+        index === dayIndex ? [...items, item] : items
+      )
+    );
     clearModalState();
   };
 
@@ -266,12 +285,24 @@ function AdminCoursePlaceSelectionPage() {
     );
   };
 
+  const submitPlaces = () =>
+    navigate(
+      day < totalDays
+        ? `/admin/course-registration/event-selection?day=${day + 1}`
+        : '/admin/course-registration/visit-order'
+    );
+
   if (isDesktop) {
-    const hasSelected = selectedPlaces.length > 0;
+    const hasSelected = selectedPlacesForDay.length > 0;
     return (
       <>
         <DesktopSelectionLayout
-          title="코스에 방문할 장소를 등록해 주세요"
+          title={
+            <>
+              <span className="text-main-5">{day}일차</span>에 방문할 장소를
+              등록해 주세요
+            </>
+          }
           description="코스에 등록할 장소를 검색해 보세요"
           search={
             <DesktopSearchField
@@ -300,14 +331,18 @@ function AdminCoursePlaceSelectionPage() {
               title="추가된 장소"
               emptyMessage="아직 추가된 장소가 없어요"
               isEmpty={!hasSelected}
-              onRemoveAll={() => setSelectedPlacesInStore([])}
+              onRemoveAll={() =>
+                setSelectedPlacesInStore(
+                  selectedPlaces.filter(
+                    (place) => !selectedPlacesForDay.includes(place)
+                  )
+                )
+              }
               submitLabel="장소 등록하기"
               isSubmitDisabled={!hasSelected}
-              onSubmit={() =>
-                navigate('/admin/course-registration/visit-order')
-              }
+              onSubmit={submitPlaces}
             >
-              {selectedPlaces.map((place) => (
+              {selectedPlacesForDay.map((place) => (
                 <DesktopSelectedRow
                   key={place.id}
                   title={place.title}
@@ -338,7 +373,7 @@ function AdminCoursePlaceSelectionPage() {
       <SelectionPageLayout
         title={
           <>
-            코스에
+            {day}일차에
             <br />
             장소를 등록해 주세요
           </>
@@ -354,7 +389,7 @@ function AdminCoursePlaceSelectionPage() {
         onQueryChange={setQuery}
         onItemAdd={handlePlaceAdd}
         onBack={() =>
-          navigate('/admin/course-registration/event-selection', {
+          navigate(`/admin/course-registration/event-selection?day=${day}`, {
             replace: true,
           })
         }
@@ -399,11 +434,17 @@ function AdminCoursePlaceSelectionPage() {
         selectedSectionTitle="추가된 장소"
         emptyMessage="아직 추가된 장소가 없어요"
         submitButtonLabel="장소 등록하기"
-        selectedItems={selectedPlaces}
-        isSubmitDisabled={selectedPlaces.length === 0}
+        selectedItems={selectedPlacesForDay}
+        isSubmitDisabled={selectedPlacesForDay.length === 0}
         onItemRemove={handleRemovePlace}
-        onRemoveAll={() => setSelectedPlacesInStore([])}
-        onSubmit={() => navigate('/admin/course-registration/visit-order')}
+        onRemoveAll={() =>
+          setSelectedPlacesInStore(
+            selectedPlaces.filter(
+              (place) => !selectedPlacesForDay.includes(place)
+            )
+          )
+        }
+        onSubmit={submitPlaces}
         renderItem={(place, onItemRemove) => (
           <SelectionResultCard
             key={place.id}

@@ -98,24 +98,27 @@ export function useEditCourse() {
           : null
       );
       setExistingThumbnailKey(deriveImageKeyFromUrl(detail.thumbnailUrl));
-      setBasicInfo({
-        courseName: detail.title,
-        summary: detail.description,
-        duration: DURATION_TYPE_TO_FORM[detail.durationType] ?? 'day-trip',
-        visitStartMonth: String(
-          detail.startMonth
-        ) as CourseBasicInfoValues['visitStartMonth'],
-        visitEndMonth: String(
-          detail.endMonth
-        ) as CourseBasicInfoValues['visitEndMonth'],
-        transport: TRANSPORT_TYPE_TO_FORM[detail.transportType] ?? 'walking',
-        companion: COMPANION_TYPE_TO_FORM[detail.companionType] ?? 'solo',
-      });
+      const totalDays = resolveCourseTotalDays(detail);
+      setBasicInfo(
+        {
+          courseName: detail.title,
+          summary: detail.description,
+          duration: DURATION_TYPE_TO_FORM[detail.durationType] ?? 'day-trip',
+          visitStartMonth: String(
+            detail.startMonth
+          ) as CourseBasicInfoValues['visitStartMonth'],
+          visitEndMonth: String(
+            detail.endMonth
+          ) as CourseBasicInfoValues['visitEndMonth'],
+          transport: TRANSPORT_TYPE_TO_FORM[detail.transportType] ?? 'walking',
+          companion: COMPANION_TYPE_TO_FORM[detail.companionType] ?? 'solo',
+        },
+        totalDays
+      );
       setKeywordTagIds(toContentTagIds(detail.tags));
 
       const places: AdminCoursePlaceItem[] = [];
       const events: FestivalItem[] = [];
-      const totalDays = resolveCourseTotalDays(detail);
       // 일차 확장 이전 코스는 day가 없어 전부 1일차로 모인다.
       const visitOrder: VisitEvent[][] = Array.from(
         { length: totalDays },
