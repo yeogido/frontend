@@ -12,6 +12,7 @@ export const DESKTOP_VIEW_PATHS = [
   '/terms',
   '/review',
   '/local-course',
+  '/local-course/search',
   '/local-course/popular',
   '/admin/courses',
   '/admin/courses/detail/:courseId',

@@ -10,6 +10,7 @@ test('matches the exact paths that have a desktop view', () => {
   assert.equal(hasDesktopView('/local-recommendation'), true);
   assert.equal(hasDesktopView('/local-recommendation/course-info'), true);
   assert.equal(hasDesktopView('/local-course'), true);
+  assert.equal(hasDesktopView('/local-course/search'), true);
   assert.equal(hasDesktopView('/local-course/popular'), true);
 });
 
