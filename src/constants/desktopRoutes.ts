@@ -55,6 +55,7 @@ export const DESKTOP_VIEW_PATHS = [
   '/travel-record/folder-decoration',
   '/travel-record/:travelRecordId/edit/decorate',
   '/profile',
+  '/profile/edit',
   '/friends',
   '/friends/requests',
   '/friends/:friendUserId',

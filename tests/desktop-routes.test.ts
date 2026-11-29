@@ -66,3 +66,8 @@ test('matches the business promotion create and edit screens', () => {
   assert.equal(hasDesktopView('/business-promotion-registration/7/edit'), true);
   assert.equal(hasDesktopView('/business-promotion-registration/7'), false);
 });
+
+test('matches the profile edit desktop screen', () => {
+  assert.equal(hasDesktopView('/profile/edit'), true);
+  assert.equal(hasDesktopView('/profile/edit/extra'), false);
+});

@@ -12,6 +12,11 @@ import { useNavigate } from 'react-router-dom';
 import vector from '../../../assets/icons/vector.svg';
 import { getApiErrorMessage } from '../../../apis/common';
 import { ResponsivePageShell } from '../../../components/layout';
+import {
+  DesktopHeader,
+  DesktopFooter,
+} from '../../../components/layout/desktop';
+import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { useToast } from '../../../components/toast';
 import { BIRTH_YEARS } from '../../../constants/birthYears';
 import { useAuth } from '../../../hooks/useAuth';
@@ -37,6 +42,8 @@ const SAVE_BUTTON_MARGIN_TOP = 136;
 function ProfileEditPage() {
   const navigate = useNavigate();
   const scale = useGlobalScale();
+  const isDesktop = useIsDesktop();
+  const fieldScale = isDesktop ? 4 / 3 : scale;
   const { userId } = useAuth();
   const { showToast } = useToast();
   const { data: profile } = useMyProfile();
@@ -161,61 +168,106 @@ function ProfileEditPage() {
       mode="standalone"
       bottomPadding={32}
       className="relative bg-[#f9f9f9]"
+      style={
+        isDesktop
+          ? {
+              maxWidth: 'none',
+              paddingTop: 0,
+              paddingRight: 0,
+              paddingBottom: 0,
+              paddingLeft: 0,
+            }
+          : undefined
+      }
     >
-      <button
-        type="button"
-        onClick={handleBack}
-        aria-label="프로필로 돌아가기"
-        className="absolute left-0 flex items-center justify-center"
-        style={{ top: 6 * scale, width: 72 * scale, height: 44 * scale }}
-      >
-        <img
-          src={vector}
-          alt=""
-          aria-hidden="true"
-          style={{
-            width: 10 * scale,
-            height: 16 * scale,
-            transform: 'rotate(180deg)',
-            filter: 'brightness(0.22)',
-          }}
-        />
-      </button>
+      {isDesktop && <DesktopHeader />}
+      {!isDesktop && (
+        <button
+          type="button"
+          onClick={handleBack}
+          aria-label="프로필로 돌아가기"
+          className="absolute left-0 flex items-center justify-center"
+          style={{ top: 6 * scale, width: 72 * scale, height: 44 * scale }}
+        >
+          <img
+            src={vector}
+            alt=""
+            aria-hidden="true"
+            style={{
+              width: 10 * scale,
+              height: 16 * scale,
+              transform: 'rotate(180deg)',
+              filter: 'brightness(0.22)',
+            }}
+          />
+        </button>
+      )}
 
       <main
-        className="flex flex-1 flex-col items-center"
-        style={{ paddingTop: 56 * scale }}
+        className="mx-auto flex w-full flex-1 flex-col items-center"
+        style={
+          isDesktop
+            ? {
+                maxWidth: 742,
+                width: 'calc(100% - 48px)',
+                paddingTop: 60,
+                paddingBottom: 120,
+              }
+            : { paddingTop: 56 * scale }
+        }
       >
-        <ProfilePhotoEditor
-          ref={profilePhotoEditorRef}
-          scale={scale}
-          initialPhotoUrl={profile?.profileImageUrl}
-          onPhotoChange={() => {
-            setIsPhotoChanged(true);
-            setProfileImageKey(undefined);
-          }}
-          onPhotoUploaded={setProfileImageKey}
-          onPendingChange={setIsPhotoPending}
-          onPhotoRemove={() => {
-            const removal = getProfilePhotoRemoval(
-              Boolean(profile?.profileImageUrl)
-            );
-            setIsPhotoChanged(removal.isPhotoChanged);
-            setProfileImageKey(removal.profileImageKey);
-          }}
-          defaultAvatar={
-            <FriendAvatar
-              userId={userId ?? 0}
-              nickname={name.trim() || initialName}
-              profileImageUrl={null}
-              size={120 * scale}
-            />
+        <div
+          className={
+            isDesktop
+              ? 'flex w-full items-start justify-between'
+              : 'flex justify-center'
           }
-        />
+        >
+          <ProfilePhotoEditor
+            ref={profilePhotoEditorRef}
+            scale={isDesktop ? 1 : scale}
+            initialPhotoUrl={profile?.profileImageUrl}
+            onPhotoChange={() => {
+              setIsPhotoChanged(true);
+              setProfileImageKey(undefined);
+            }}
+            onPhotoUploaded={setProfileImageKey}
+            onPendingChange={setIsPhotoPending}
+            onPhotoRemove={() => {
+              const removal = getProfilePhotoRemoval(
+                Boolean(profile?.profileImageUrl)
+              );
+              setIsPhotoChanged(removal.isPhotoChanged);
+              setProfileImageKey(removal.profileImageKey);
+            }}
+            defaultAvatar={
+              <FriendAvatar
+                userId={userId ?? 0}
+                nickname={name.trim() || initialName}
+                profileImageUrl={null}
+                size={120 * (isDesktop ? 1 : scale)}
+              />
+            }
+          />
+          {isDesktop && (
+            <button
+              type="button"
+              disabled={!canSave}
+              onClick={() => void handleSave()}
+              className="bg-main-2 text-main-5 disabled:text-main-4 rounded-[8px] px-[12px] py-[10px] text-[16px] font-semibold"
+            >
+              프로필 저장
+            </button>
+          )}
+        </div>
 
         <form
           className="flex w-full flex-col"
-          style={{ marginTop: 24 * scale, gap: 24 * scale }}
+          style={
+            isDesktop
+              ? { marginTop: 60, gap: 40 }
+              : { marginTop: 24 * scale, gap: 24 * scale }
+          }
           onSubmit={(event) => {
             event.preventDefault();
             void handleSave();
@@ -224,42 +276,54 @@ function ProfileEditPage() {
           <ProfileFormField
             label="이름"
             scale={scale}
+            desktop={isDesktop}
             error={nicknameError ?? undefined}
           >
             <input
+              aria-label="이름"
               value={name}
               onChange={(event) => setName(event.target.value)}
               className="h-full w-full bg-transparent font-medium text-[#7f7f7f] outline-none"
-              style={{ fontSize: 12 * scale, lineHeight: `${14 * scale}px` }}
+              style={{
+                fontSize: 12 * fieldScale,
+                lineHeight: `${14 * fieldScale}px`,
+              }}
             />
           </ProfileFormField>
 
-          <ProfileFormField label="이메일" scale={scale}>
+          <ProfileFormField label="이메일" scale={scale} desktop={isDesktop}>
             <span
               aria-readonly="true"
               className="font-medium text-[#7f7f7f]"
-              style={{ fontSize: 12 * scale, lineHeight: `${14 * scale}px` }}
+              style={{
+                fontSize: 12 * fieldScale,
+                lineHeight: `${14 * fieldScale}px`,
+              }}
             >
               {profile?.email ?? '등록된 이메일 정보가 없어요'}
             </span>
           </ProfileFormField>
 
-          <ProfileFormField label="사는 지역" scale={scale}>
+          <ProfileFormField label="사는 지역" scale={scale} desktop={isDesktop}>
             <SelectField
               value={regionId}
               onChange={setRegionId}
               options={regionOptions}
-              scale={scale}
+              scale={fieldScale}
               ariaLabel="사는 지역"
             />
           </ProfileFormField>
 
-          <ProfileFormField label="태어난 연도" scale={scale}>
+          <ProfileFormField
+            label="태어난 연도"
+            scale={scale}
+            desktop={isDesktop}
+          >
             <SelectField
               value={birthYear}
               onChange={setBirthYear}
               options={birthYearOptions}
-              scale={scale}
+              scale={fieldScale}
               ariaLabel="태어난 연도"
             />
           </ProfileFormField>
@@ -268,29 +332,35 @@ function ProfileEditPage() {
             <p
               role="alert"
               className="text-main-5 font-medium"
-              style={{ fontSize: 12 * scale, lineHeight: `${14 * scale}px` }}
+              style={{
+                fontSize: 12 * fieldScale,
+                lineHeight: `${14 * fieldScale}px`,
+              }}
             >
               {submitError}
             </p>
           )}
         </form>
 
-        <button
-          type="button"
-          disabled={!canSave}
-          onClick={() => void handleSave()}
-          className="enabled:bg-main-5 flex w-full items-center justify-center rounded-xl font-semibold enabled:text-[#f9f9f9] disabled:bg-[#e4e4e4] disabled:text-[#7f7f7f]"
-          style={{
-            marginTop: SAVE_BUTTON_MARGIN_TOP * scale,
-            height: 52 * scale,
-            paddingInline: 10 * scale,
-            fontSize: 18 * scale,
-            lineHeight: `${21 * scale}px`,
-          }}
-        >
-          프로필 저장
-        </button>
+        {!isDesktop && (
+          <button
+            type="button"
+            disabled={!canSave}
+            onClick={() => void handleSave()}
+            className="enabled:bg-main-5 flex w-full items-center justify-center rounded-xl font-semibold enabled:text-[#f9f9f9] disabled:bg-[#e4e4e4] disabled:text-[#7f7f7f]"
+            style={{
+              marginTop: SAVE_BUTTON_MARGIN_TOP * scale,
+              height: 52 * scale,
+              paddingInline: 10 * scale,
+              fontSize: 18 * scale,
+              lineHeight: `${21 * scale}px`,
+            }}
+          >
+            프로필 저장
+          </button>
+        )}
       </main>
+      {isDesktop && <DesktopFooter />}
 
       <UnsavedChangesDialog
         isOpen={unsavedChangesGuard.isDialogOpen}
