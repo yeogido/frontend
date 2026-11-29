@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { IoSearch } from 'react-icons/io5';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import heroImage from '../../../assets/images/hero-neighborhood-desktop.png';
 import calendarIcon from '../../../assets/icons/calendar.svg';
@@ -32,6 +33,10 @@ import type {
 } from '../../../types/course.type';
 import { toContentTagIds } from '../../../utils/contentTags';
 import { isAdminRole } from '../../../utils/role';
+import { getExplicitRegionId } from '../../../utils/regionSearch';
+import { addStoredRecentSearch } from '../../../utils/recentSearches';
+import { COURSE_REGION_RECENT_SEARCH_STORAGE_KEY } from '../../../constants/recentSearches';
+import { useResolvedRegion } from '../../region-info/hooks/useResolvedRegion';
 import {
   toCompanionLabel,
   toDurationLabel,
@@ -72,8 +77,59 @@ const filterLabels = {
 };
 
 /** Figma 6336:78472 — 데스크톱 우리동네 코스 목록. */
-function LocalCourseDesktopPage() {
+function SearchForm({
+  query,
+  onSearch,
+}: {
+  query: string;
+  onSearch: (query: string) => void;
+}) {
+  const [value, setValue] = useState(query);
+  return (
+    <form
+      role="search"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSearch(value);
+      }}
+      className="border-gray-2 mb-[32px] flex h-[48px] items-center gap-[10px] rounded-[12px] border px-[14px]"
+    >
+      <IoSearch
+        aria-hidden="true"
+        className="text-gray-4 size-[24px] shrink-0"
+      />
+      <input
+        aria-label="지역명 또는 도시명 검색"
+        placeholder="지역명 또는 도시명을 검색해 주세요"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        className="w-full bg-transparent text-[14px] outline-none"
+      />
+    </form>
+  );
+}
+
+function LocalCourseDesktopPage({
+  searchMode = false,
+}: {
+  searchMode?: boolean;
+}) {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const keyword = searchMode ? (searchParams.get('keyword') ?? '') : '';
+  const region = searchMode ? (searchParams.get('region') ?? '') : '';
+  const subRegion = searchMode ? (searchParams.get('subRegion') ?? '') : '';
+  const regionQuery =
+    region && subRegion ? `${region} ${subRegion}` : subRegion || region;
+  const explicitRegionId = searchMode
+    ? getExplicitRegionId(searchParams.get('regionId'))
+    : undefined;
+  const {
+    regionId,
+    isPending: isRegionPending,
+    isError: isRegionError,
+  } = useResolvedRegion(regionQuery || undefined, explicitRegionId);
+  const displayQuery = keyword || regionQuery;
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const { openLoginModal } = useLoginModal();
   const { selectedFilters, handleFilterSelect } = useLocalCourseFilters();
@@ -95,8 +151,8 @@ function LocalCourseDesktopPage() {
   }, [isDistanceSort, status, requestCoordinates]);
   const {
     data,
-    isPending,
-    isError,
+    isPending: isCoursesPending,
+    isError: isCoursesError,
     refetch,
     fetchNextPage,
     hasNextPage,
@@ -104,6 +160,8 @@ function LocalCourseDesktopPage() {
   } = useCourses(
     {
       courseType: 'LOCAL',
+      keyword: keyword.trim() || undefined,
+      regionId,
       transportType: transport[selectedFilters.transport],
       durationType: duration[selectedFilters.duration],
       companionType: companion[selectedFilters.companion],
@@ -112,8 +170,14 @@ function LocalCourseDesktopPage() {
       longitude: isDistanceSort ? coordinates?.longitude : undefined,
       size: 20,
     },
-    { enabled: !isDistanceSort || status === 'ready' || status === 'failed' }
+    {
+      enabled:
+        (!regionQuery || (!isRegionPending && !isRegionError)) &&
+        (!isDistanceSort || status === 'ready' || status === 'failed'),
+    }
   );
+  const isPending = !isRegionError && isCoursesPending;
+  const isError = isRegionError || isCoursesError;
   const courses = data?.pages.flatMap((page) => page.items) ?? [];
   const handleIntersect = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
@@ -146,7 +210,9 @@ function LocalCourseDesktopPage() {
             className="absolute inset-0 h-full w-full object-cover"
           />
           <div className="absolute inset-0 bg-black/30" />
-          <div className="relative mx-auto w-full max-w-[1040px] px-[16px] text-white">
+          <div
+            className={`relative mx-auto w-full ${searchMode ? 'max-w-[1080px]' : 'max-w-[1040px]'} px-[16px] text-white`}
+          >
             <p className="mb-[12px] text-[18px] font-medium">
               우리 동네 추천 코스
             </p>
@@ -167,8 +233,28 @@ function LocalCourseDesktopPage() {
 
         <section
           aria-label="우리동네 추천 코스 목록"
-          className="mx-auto min-h-[800px] w-full max-w-[1040px] px-[16px] pt-[60px] pb-[120px]"
+          className={`mx-auto min-h-[800px] w-full ${searchMode ? 'max-w-[1080px]' : 'max-w-[1040px]'} px-[16px] pt-[60px] pb-[120px]`}
         >
+          {searchMode ? (
+            <SearchForm
+              key={displayQuery}
+              query={displayQuery}
+              onSearch={(query) => {
+                const next = new URLSearchParams(searchParams);
+                const trimmed = query.trim();
+                if (trimmed) {
+                  next.set('keyword', trimmed);
+                  addStoredRecentSearch(trimmed, {
+                    storageKey: COURSE_REGION_RECENT_SEARCH_STORAGE_KEY,
+                  });
+                } else next.delete('keyword');
+                next.delete('region');
+                next.delete('subRegion');
+                next.delete('regionId');
+                setSearchParams(next);
+              }}
+            />
+          ) : null}
           <div className="mb-[24px] flex flex-wrap items-center gap-[12px]">
             {localCourseFilterGroups.map((group) => (
               <div
@@ -201,14 +287,20 @@ function LocalCourseDesktopPage() {
           ) : null}
           {isError ? (
             <div className="py-[48px] text-center">
-              <p className="text-main-5">코스 목록을 불러오지 못했어요.</p>
-              <button
-                type="button"
-                onClick={() => void refetch()}
-                className="border-gray-2 mt-[16px] rounded-full border px-[16px] py-[8px]"
-              >
-                다시 시도
-              </button>
+              <p className="text-main-5">
+                {isRegionError
+                  ? '지역 정보를 찾지 못했어요. 검색어를 다시 확인해 주세요.'
+                  : '코스 목록을 불러오지 못했어요.'}
+              </p>
+              {!isRegionError ? (
+                <button
+                  type="button"
+                  onClick={() => void refetch()}
+                  className="border-gray-2 mt-[16px] rounded-full border px-[16px] py-[8px]"
+                >
+                  다시 시도
+                </button>
+              ) : null}
             </div>
           ) : null}
           {!isPending && !isError && courses.length === 0 ? (

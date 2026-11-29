@@ -37,7 +37,10 @@ interface AdminCourseRegistrationState {
    */
   existingThumbnailKey: string | null;
   setRegion: (region: Neighborhood | null) => void;
-  setBasicInfo: (basicInfo: CourseBasicInfoValues) => void;
+  setBasicInfo: (
+    basicInfo: CourseBasicInfoValues,
+    initialTotalDays?: number
+  ) => void;
   setPhoto: (photo: AdminCoursePhoto | null) => void;
   setKeywordTagIds: (tagIds: TagId[]) => void;
   setSelectedEvents: (events: FestivalItem[]) => void;
@@ -80,11 +83,11 @@ export const useAdminCourseRegistrationStore =
     editingCourseId: null,
     existingThumbnailKey: null,
     setRegion: (region) => set({ region }),
-    setBasicInfo: (basicInfo) =>
+    setBasicInfo: (basicInfo, initialTotalDays) =>
       set((state) => {
         const totalDays = getTotalDaysForDuration(
           FORM_DURATION_TO_DURATION_TYPE[basicInfo.duration],
-          state.totalDays
+          initialTotalDays ?? state.totalDays
         );
 
         return {
