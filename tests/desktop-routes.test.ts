@@ -48,6 +48,11 @@ test('keeps screens without a desktop design on the mobile frame', () => {
   assert.ok(DESKTOP_VIEW_PATHS.length > 0);
 });
 
+test('matches the desktop festival search page', () => {
+  assert.equal(hasDesktopView('/festival/search'), true);
+  assert.equal(hasDesktopView('/festival/search/extra'), false);
+});
+
 test('matches the admin course desktop screens', () => {
   assert.equal(hasDesktopView('/admin/courses/detail/117'), true);
   assert.equal(
