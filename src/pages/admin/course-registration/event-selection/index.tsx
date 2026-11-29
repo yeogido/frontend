@@ -19,6 +19,9 @@ import SelectionResultCard from '../../../local-recommendation/components/Select
 import { festivalSearchSuggestions } from '../../../local-recommendation/event-selection/constants/festivalSearchSuggestions';
 import { searchFestivals } from '../../../local-recommendation/event-selection/festivalSearch';
 import type { FestivalItem } from '../../../local-recommendation/event-selection/types';
+import { useAdminSelectionDay } from '../useAdminSelectionDay';
+import { buildAdminVisitEvents } from '../visit-order/buildAdminVisitEvents';
+import { VISIT_EVENT_CONTENT_ID_PREFIX } from '../types';
 
 const SEARCH_DEBOUNCE_MS = 300;
 // Figma 390 디자인 기준 리터럴 px
@@ -26,11 +29,20 @@ const STATUS_MESSAGE_FONT_SIZE = 14;
 
 function AdminCourseEventSelectionPage() {
   const navigate = useNavigate();
+  const { day, dayIndex } = useAdminSelectionDay();
+  const visitOrder = useAdminCourseRegistrationStore(
+    (state) => state.visitOrder
+  );
   const scale = useGlobalScale();
   const isDesktop = useIsDesktop();
   const region = useAdminCourseRegistrationStore((state) => state.region);
   const selectedEvents = useAdminCourseRegistrationStore(
     (state) => state.selectedEvents
+  );
+  const selectedEventsForDay = selectedEvents.filter((event) =>
+    (visitOrder[dayIndex] ?? []).some(
+      (item) => item.id === `${VISIT_EVENT_CONTENT_ID_PREFIX}${event.id}`
+    )
   );
   const setSelectedEventsInStore = useAdminCourseRegistrationStore(
     (state) => state.setSelectedEvents
@@ -100,6 +112,13 @@ function AdminCourseEventSelectionPage() {
   const handleAddEvent = (event: FestivalItem) => {
     if (selectedEvents.some((item) => item.id === event.id)) return;
     setSelectedEventsInStore([...selectedEvents, event]);
+    const state = useAdminCourseRegistrationStore.getState();
+    const item = buildAdminVisitEvents([], [event], '')[0][0];
+    state.setVisitOrder(
+      state.visitOrder.map((items, index) =>
+        index === dayIndex ? [...items, item] : items
+      )
+    );
   };
 
   const handleRemoveEvent = (event: FestivalItem) => {
@@ -109,15 +128,22 @@ function AdminCourseEventSelectionPage() {
   };
 
   const handleSkip = () => {
-    setSelectedEventsInStore([]);
-    navigate('/admin/course-registration/place-selection');
+    setSelectedEventsInStore(
+      selectedEvents.filter((event) => !selectedEventsForDay.includes(event))
+    );
+    navigate(`/admin/course-registration/place-selection?day=${day}`);
   };
 
   if (isDesktop) {
-    const hasSelected = selectedEvents.length > 0;
+    const hasSelected = selectedEventsForDay.length > 0;
     return (
       <DesktopSelectionLayout
-        title="코스에 방문할 행사를 등록해 주세요"
+        title={
+          <>
+            <span className="text-main-5">{day}일차</span>에 방문할 행사를
+            등록해 주세요
+          </>
+        }
         description="코스에 등록할 행사 및 페스티벌을 검색해 보세요"
         search={
           <DesktopSearchField
@@ -148,16 +174,22 @@ function AdminCourseEventSelectionPage() {
             title="추가된 행사"
             emptyMessage="아직 추가된 행사가 없어요"
             isEmpty={!hasSelected}
-            onRemoveAll={() => setSelectedEventsInStore([])}
+            onRemoveAll={() =>
+              setSelectedEventsInStore(
+                selectedEvents.filter(
+                  (event) => !selectedEventsForDay.includes(event)
+                )
+              )
+            }
             submitLabel="행사 등록하기"
             isSubmitDisabled={!hasSelected}
             onSubmit={() =>
-              navigate('/admin/course-registration/place-selection')
+              navigate(`/admin/course-registration/place-selection?day=${day}`)
             }
             skipLabel={hasSelected ? undefined : '건너뛰기'}
             onSkip={hasSelected ? undefined : handleSkip}
           >
-            {selectedEvents.map((event) => (
+            {selectedEventsForDay.map((event) => (
               <DesktopSelectedRow
                 key={event.id}
                 title={event.title}
@@ -177,7 +209,7 @@ function AdminCourseEventSelectionPage() {
       <SelectionPageLayout
         title={
           <>
-            코스에
+            {day}일차에
             <br />
             행사를 등록해 주세요
           </>
@@ -193,7 +225,12 @@ function AdminCourseEventSelectionPage() {
         onSearchChange={setQuery}
         onItemAdd={handleAddEvent}
         onBack={() =>
-          navigate('/admin/course-registration/photo-tag', { replace: true })
+          navigate(
+            day > 1
+              ? `/admin/course-registration/place-selection?day=${day - 1}`
+              : '/admin/course-registration/photo-tag',
+            { replace: true }
+          )
         }
         statusMessage={
           statusMessage ? (
@@ -223,13 +260,23 @@ function AdminCourseEventSelectionPage() {
         selectedSectionTitle="추가된 행사"
         emptyMessage="아직 추가된 행사가 없어요"
         submitButtonLabel="행사 등록하기"
-        selectedItems={selectedEvents}
+        selectedItems={selectedEventsForDay}
         isSubmitDisabled={false}
         onItemRemove={handleRemoveEvent}
-        onRemoveAll={() => setSelectedEventsInStore([])}
-        onSubmit={() => navigate('/admin/course-registration/place-selection')}
-        skipButtonLabel={selectedEvents.length === 0 ? '건너뛰기' : undefined}
-        onSkip={selectedEvents.length === 0 ? handleSkip : undefined}
+        onRemoveAll={() =>
+          setSelectedEventsInStore(
+            selectedEvents.filter(
+              (event) => !selectedEventsForDay.includes(event)
+            )
+          )
+        }
+        onSubmit={() =>
+          navigate(`/admin/course-registration/place-selection?day=${day}`)
+        }
+        skipButtonLabel={
+          selectedEventsForDay.length === 0 ? '건너뛰기' : undefined
+        }
+        onSkip={selectedEventsForDay.length === 0 ? handleSkip : undefined}
         renderItem={(event, onItemRemove) => (
           <SelectionResultCard
             key={event.id}
