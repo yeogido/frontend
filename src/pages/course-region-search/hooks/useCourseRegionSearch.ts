@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 
 import { getSubRegions, searchRegions } from '../../../apis/regions.api';
 import { COURSE_REGION_RECENT_SEARCH_STORAGE_KEY } from '../../../constants/recentSearches';
+import { useGuardedNavigate } from '../../../contexts/NavigationGuardContext';
 import { REGION_INFO_ID_STATE_KEY } from '../../../constants/regions';
 import { toShortRegionPath } from '../../../utils/regionSearch';
 import {
@@ -68,7 +69,8 @@ function createSearchResultLocation(params: {
 }
 
 function useCourseRegionSearch(forcedTarget?: CourseRegionSearchTarget) {
-  const navigate = useNavigate();
+  // 헤더 검색창에서도 쓰므로, 저장하지 않은 변경이 있는 화면에서는 확인을 거쳐 이동한다.
+  const navigate = useGuardedNavigate();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const {

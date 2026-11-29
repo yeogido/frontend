@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import DesktopOwnAvatar from './DesktopOwnAvatar';
+import { useNavigationGuard } from '../../../contexts/NavigationGuardContext';
 import { useAuth } from '../../../hooks/useAuth';
 import { useLogout } from '../../../hooks/useLogout';
 import { useMyProfile } from '../../../hooks/useMyProfile';
@@ -13,6 +14,7 @@ function DesktopProfileMenu() {
   const { userId } = useAuth();
   const { data: profile } = useMyProfile();
   const logout = useLogout();
+  const requestNavigation = useNavigationGuard();
   const [open, setOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -112,7 +114,8 @@ function DesktopProfileMenu() {
             className="text-left text-[14px] text-[#c41010]"
             onClick={() => {
               setOpen(false);
-              void logout();
+              // 확인이 끝난 뒤에만 세션을 지우도록 로그아웃 전체를 가드에 넘긴다.
+              requestNavigation(() => void logout());
             }}
           >
             로그아웃
