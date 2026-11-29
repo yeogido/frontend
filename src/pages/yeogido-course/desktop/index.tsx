@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IoAdd, IoSearch } from 'react-icons/io5';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import heartIcon from '../../../assets/icons/heart.svg';
 import likedIcon from '../../../assets/icons/oheart.svg';
@@ -16,6 +16,7 @@ import { useCourseDelete, useCourses } from '../../../hooks/useCourses';
 import { useCourseLikeToggle } from '../../../hooks/useCourseLikeToggle';
 import { useDistanceSortCoordinates } from '../../../hooks/useDistanceSortCoordinates';
 import { useEditCourse } from '../../../hooks/useEditCourse';
+import { useIsAdmin } from '../../../hooks/useMyProfile';
 import { useAdminCourseRegistrationStore } from '../../../store/adminCourseRegistration.store';
 import useInfiniteScroll from '../../../hooks/useInfiniteScroll';
 import type {
@@ -85,6 +86,8 @@ function YeogidoCourseDesktopPage({
   adminMode = false,
 }: YeogidoCourseDesktopPageProps) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const isAdmin = useIsAdmin();
   const [searchParams, setSearchParams] = useSearchParams();
   const keyword = adminMode ? (searchParams.get('keyword') ?? '') : '';
   const [searchState, setSearchState] = useState({ keyword, value: keyword });
@@ -159,7 +162,7 @@ function YeogidoCourseDesktopPage({
               새로운 여행지를 발견해 보세요
             </p>
           </div>
-          {adminMode ? (
+          {adminMode || (pathname === '/yeogido-course' && isAdmin) ? (
             <button
               type="button"
               onClick={() => {
