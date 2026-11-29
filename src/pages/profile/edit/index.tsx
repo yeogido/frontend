@@ -19,6 +19,7 @@ import {
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { useToast } from '../../../components/toast';
 import { BIRTH_YEARS } from '../../../constants/birthYears';
+import { NavigationGuardContext } from '../../../contexts/NavigationGuardContext';
 import { useAuth } from '../../../hooks/useAuth';
 import { useGlobalScale } from '../../../hooks/useGlobalScale';
 import { useMyProfile, useUpdateMyProfile } from '../../../hooks/useMyProfile';
@@ -180,7 +181,14 @@ function ProfileEditPage() {
           : undefined
       }
     >
-      {isDesktop && <DesktopHeader />}
+      {isDesktop && (
+        // 헤더 검색·로그아웃은 링크가 아니라 코드로 이동해서, 가드를 직접 넘겨줘야 확인창을 거친다.
+        <NavigationGuardContext.Provider
+          value={unsavedChangesGuard.requestNavigation}
+        >
+          <DesktopHeader />
+        </NavigationGuardContext.Provider>
+      )}
       {!isDesktop && (
         <button
           type="button"
