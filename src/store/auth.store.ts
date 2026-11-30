@@ -3,6 +3,8 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { LoginResult } from '../types/auth.type';
 
+import { useTermsConsentStore } from './termsConsent.store.ts';
+
 // login/reissue/social-login/social-signup 응답에 role이 포함되어 있어(스웨거
 // AuthTokenRes/AuthSocialLoginRes 기준), 인증 시점에 서버가 준 값을 그대로
 // 저장한다. 다만 소상공인/관리자 전용 화면·버튼처럼 "인가"에 직접 쓰이는
@@ -42,7 +44,11 @@ export const useAuthStore = create<AuthState>()(
       ...initialState,
       isAuthenticated: false,
       authGeneration: 0,
-      setAuth: (auth) =>
+      setAuth: (auth) => {
+        // 로그인 응답의 약관 재동의 필요 여부. 재발급(refreshTokens)에는 없다.
+        useTermsConsentStore
+          .getState()
+          .setTermsAgreementRequired(auth.termsAgreementRequired === true);
         set((state) => ({
           accessToken: auth.accessToken,
           refreshToken: auth.refreshToken,
@@ -50,7 +56,8 @@ export const useAuthStore = create<AuthState>()(
           role: auth.role,
           isAuthenticated: Boolean(auth.accessToken),
           authGeneration: state.authGeneration + 1,
-        })),
+        }));
+      },
       refreshTokens: (auth) =>
         set({
           accessToken: auth.accessToken,
@@ -58,12 +65,14 @@ export const useAuthStore = create<AuthState>()(
           userId: auth.userId,
           role: auth.role,
         }),
-      clearAuth: () =>
+      clearAuth: () => {
+        useTermsConsentStore.getState().setTermsAgreementRequired(false);
         set((state) => ({
           ...initialState,
           isAuthenticated: false,
           authGeneration: state.authGeneration + 1,
-        })),
+        }));
+      },
     }),
     {
       name: 'auth-storage',

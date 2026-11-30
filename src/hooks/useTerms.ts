@@ -47,6 +47,8 @@ export function useMyTerms(enabled = true) {
     queryKey: getMyTermsQueryKey(userId),
     queryFn: getMyTerms,
     enabled: enabled && userId !== null,
+    // 앱을 쓰는 동안 화면을 옮기거나 창으로 돌아올 때마다 다시 받지 않게 한다.
+    staleTime: 5 * 60 * 1000,
     retry: (failureCount, error) =>
       !isTermsErrorCode(error, TERMS_UNAVAILABLE_CODE) && failureCount < 1,
   });

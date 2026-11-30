@@ -2,6 +2,7 @@ import { useLocation } from 'react-router-dom';
 
 import AppRouter from './router/AppRouter';
 import GlobalTravelInvitations from './components/GlobalTravelInvitations';
+import TermsReagreementGate from './components/terms/TermsReagreementGate';
 import ScrollToTop from './router/ScrollToTop';
 import { ToastProvider } from './components/toast';
 
@@ -34,6 +35,7 @@ function App() {
             <ScrollToTop />
             <AppRouter />
             <GlobalTravelInvitations />
+            <TermsReagreementGate />
           </div>
         </div>
       </ToastProvider>

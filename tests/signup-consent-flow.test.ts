@@ -270,3 +270,71 @@ test('keeps the checks when the user goes back to the form and returns', () => {
 
   assert.equal(isAllChecked(flow.getState().checks), true);
 });
+
+test('re-agreement shows every error in the modal instead of a form', async () => {
+  const { flow, calls } = setup({
+    showAllErrors: true,
+    fallbackErrorMessage: '약관 동의를 처리하지 못했어요. 다시 시도해 주세요.',
+    submit: async () => {
+      throw { code: 'USER4041', message: '없는 회원', status: 404 };
+    },
+  });
+
+  flow.toggleAll();
+  await flow.submit();
+
+  assert.equal(calls.formErrors.length, 0);
+  assert.equal(flow.getState().isSubmitting, false);
+  // 서버가 준 문구가 있으면 그대로 보여 준다.
+  assert.equal(flow.getState().error, '없는 회원');
+});
+
+test('re-agreement falls back to its own message, not the signup one', async () => {
+  const { flow } = setup({
+    showAllErrors: true,
+    fallbackErrorMessage: '약관 동의를 처리하지 못했어요. 다시 시도해 주세요.',
+    submit: async () => {
+      throw { code: 'NETWORK_ERROR', message: 'Network Error' };
+    },
+  });
+
+  flow.toggleAll();
+  await flow.submit();
+
+  assert.equal(
+    flow.getState().error,
+    '약관 동의를 처리하지 못했어요. 다시 시도해 주세요.'
+  );
+});
+
+test('re-agreement TERMS4091 clears the checks and refetches without resending', async () => {
+  const { flow, calls } = setup({
+    showAllErrors: true,
+    submit: async (agreements) => {
+      calls.submit.push(agreements);
+      throw { code: 'TERMS4091', message: 'changed', status: 409 };
+    },
+  });
+
+  flow.toggleAll();
+  await flow.submit();
+
+  assert.equal(isAllChecked(flow.getState().checks), false);
+  assert.equal(flow.getState().error, TERMS_VERSION_CHANGED_MESSAGE);
+  assert.equal(calls.refetch, 1);
+  assert.equal(calls.submit.length, 1);
+});
+
+test('reset returns a reopened modal to its first state', async () => {
+  const { flow } = setup({ showAllErrors: true });
+
+  flow.toggleAll();
+  await flow.submit();
+  assert.equal(flow.getState().isSubmitting, true);
+
+  flow.reset();
+
+  assert.equal(flow.getState().isSubmitting, false);
+  assert.equal(isAllChecked(flow.getState().checks), false);
+  assert.equal(flow.getState().error, '');
+});
