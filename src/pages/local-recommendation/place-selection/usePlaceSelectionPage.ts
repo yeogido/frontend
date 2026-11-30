@@ -6,12 +6,13 @@ import { useSelectionDay } from '../useSelectionDay';
 import { usePlacePhotoModal } from './hooks/usePlacePhotoModal';
 import { usePlaceSearch } from './hooks/usePlaceSearch';
 import { useSelectedPlaces } from './hooks/useSelectedPlaces';
+import { createSharedPageState } from '../../../components/layout/sharedPageState';
 
 /**
  * 장소 등록 화면의 검색·선택·사진 모달·이동을 한데 묶는다. 모바일과
  * 데스크톱 뷰가 생김새만 다르고 흐름은 같아서 여기 한 곳에 둔다.
  */
-export function usePlaceSelectionPage() {
+function usePlaceSelectionPageState() {
   const navigate = useNavigate();
   const imageRecoveryRequired = useLocalRecommendationStore(
     (state) => state.imageRecoveryRequired
@@ -20,7 +21,8 @@ export function usePlaceSelectionPage() {
   const isEditingCourse = useLocalRecommendationStore(
     (state) => state.draft.editingCourseId !== null
   );
-  const { setQuery, searchResults, isLoading, hasError } = usePlaceSearch();
+  const { query, setQuery, searchResults, isLoading, hasError } =
+    usePlaceSearch();
   const {
     selectedPlaces,
     selectedPlaceIds,
@@ -66,6 +68,7 @@ export function usePlaceSelectionPage() {
 
   return {
     day,
+    query,
     setQuery,
     searchResults,
     isLoading,
@@ -80,3 +83,14 @@ export function usePlaceSelectionPage() {
     handleBack,
   };
 }
+
+const sharedState = createSharedPageState(
+  usePlaceSelectionPageState,
+  'usePlaceSelectionPage'
+);
+
+/** 데스크톱·모바일 뷰가 경계를 넘어도 상태가 남도록 라우트에서 감싸는 Provider. */
+export const PlaceSelectionPageStateProvider = sharedState.Provider;
+
+/** 라우트의 PlaceSelectionPageStateProvider가 한 번만 만든 화면 상태를 두 뷰가 같이 읽는다. */
+export const usePlaceSelectionPage = sharedState.useSharedPageState;

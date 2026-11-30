@@ -127,6 +127,7 @@ function KakaoCallbackPage() {
           role: result.role as string,
           accessToken: result.accessToken as string,
           refreshToken: result.refreshToken as string,
+          termsAgreementRequired: result.termsAgreementRequired === true,
         });
         navigate(consumeTravelShareReturn(), { replace: true });
       })

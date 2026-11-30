@@ -8,6 +8,13 @@ import {
   isSupportedCoverPhoto,
   UNSUPPORTED_COVER_PHOTO_MESSAGE,
 } from '../coverPhotoFile';
+import {
+  COVER_PHOTO_MAX_ZOOM,
+  COVER_PHOTO_MIN_ZOOM,
+  DEFAULT_COVER_PHOTO_CROP,
+  type CoverPhotoCrop,
+} from '../../../../utils/coverPhotoCrop';
+import AdjustableCoverPhoto from './AdjustableCoverPhoto';
 
 // Figma 390 디자인 기준 리터럴 px
 const SECTION_MARGIN_TOP = 35;
@@ -29,6 +36,9 @@ const SUBTEXT_MARGIN_TOP = 12;
 const SUBTEXT_SIZE = 12;
 const ERROR_MARGIN_TOP = 8;
 const ERROR_TEXT_SIZE = 12;
+const FRAME_ASPECT = 342 / 213;
+const ADJUST_BAR_PADDING = 12;
+const ADJUST_HINT_TEXT_SIZE = 12;
 
 interface RepresentativePhotoSectionProps {
   /**
@@ -38,16 +48,27 @@ interface RepresentativePhotoSectionProps {
    */
   photo: { file: File | null; previewUrl: string } | null;
   onPhotoChange: (file: File | null) => void;
+  /** 대표 사진 조정 값. 새로 고른 사진(file이 있을 때)만 조정할 수 있다. */
+  crop?: CoverPhotoCrop;
+  /** 없으면 조정 버튼을 보이지 않는다. */
+  onCropChange?: (crop: CoverPhotoCrop) => void;
 }
 
 function RepresentativePhotoSection({
   photo,
   onPhotoChange,
+  crop,
+  onCropChange,
 }: RepresentativePhotoSectionProps) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const scale = useGlobalScale();
+  // 조정 중인 사진의 주소. 사진을 바꾸면 자동으로 조정 모드가 풀린다.
+  const [adjustingUrl, setAdjustingUrl] = useState<string | null>(null);
+  const canAdjust = Boolean(photo?.file && onCropChange);
+  const isAdjusting = canAdjust && adjustingUrl === photo?.previewUrl;
+  const currentCrop = crop ?? DEFAULT_COVER_PHOTO_CROP;
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null;
@@ -100,49 +121,123 @@ function RepresentativePhotoSection({
       >
         {photo ? (
           <>
-            <img
+            <AdjustableCoverPhoto
               src={photo.previewUrl}
               alt="등록한 대표 사진 미리보기"
-              className="size-full object-cover"
+              frameAspect={FRAME_ASPECT}
+              crop={crop}
+              isAdjusting={isAdjusting}
+              onCropChange={onCropChange}
             />
-            <div
-              className="absolute flex"
-              style={{
-                right: ACTION_RIGHT * scale,
-                bottom: ACTION_BOTTOM * scale,
-                gap: ACTION_GAP * scale,
-              }}
-            >
-              <label
-                htmlFor={inputId}
-                className="bg-pure-white/90 inline-flex cursor-pointer items-center justify-center font-semibold"
+            {isAdjusting ? (
+              <>
+                <p
+                  className="bg-pure-white/90 pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full font-medium whitespace-nowrap"
+                  style={{
+                    top: ADJUST_BAR_PADDING * scale,
+                    paddingInline: REPLACE_PADDING_X * scale,
+                    paddingBlock: 6 * scale,
+                    fontSize: ADJUST_HINT_TEXT_SIZE * scale,
+                  }}
+                >
+                  끌어서 위치를 옮기고, 막대로 크기를 조정해 주세요
+                </p>
+                <div
+                  className="bg-pure-white/90 absolute flex items-center"
+                  style={{
+                    left: ACTION_RIGHT * scale,
+                    right: ACTION_RIGHT * scale,
+                    bottom: ACTION_BOTTOM * scale,
+                    gap: ACTION_GAP * scale,
+                    paddingLeft: ADJUST_BAR_PADDING * scale,
+                    borderRadius: ACTION_RADIUS * scale,
+                  }}
+                >
+                  <input
+                    type="range"
+                    aria-label="대표 사진 확대"
+                    min={COVER_PHOTO_MIN_ZOOM}
+                    max={COVER_PHOTO_MAX_ZOOM}
+                    step={0.01}
+                    value={currentCrop.zoom}
+                    onChange={(event) =>
+                      onCropChange?.({
+                        ...currentCrop,
+                        zoom: Number(event.target.value),
+                      })
+                    }
+                    className="accent-main-5 min-w-0 flex-1"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setAdjustingUrl(null)}
+                    className="text-main-5 shrink-0 font-semibold"
+                    style={{
+                      minHeight: MIN_TOUCH_TARGET,
+                      paddingInline: REPLACE_PADDING_X * scale,
+                      fontSize: REPLACE_TEXT_SIZE * scale,
+                    }}
+                  >
+                    완료
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div
+                className="absolute flex"
                 style={{
-                  paddingLeft: REPLACE_PADDING_X * scale,
-                  paddingRight: REPLACE_PADDING_X * scale,
-                  paddingTop: REPLACE_PADDING_Y * scale,
-                  paddingBottom: REPLACE_PADDING_Y * scale,
-                  minHeight: MIN_TOUCH_TARGET,
-                  minWidth: MIN_TOUCH_TARGET,
-                  fontSize: REPLACE_TEXT_SIZE * scale,
-                  borderRadius: ACTION_RADIUS * scale,
+                  right: ACTION_RIGHT * scale,
+                  bottom: ACTION_BOTTOM * scale,
+                  gap: ACTION_GAP * scale,
                 }}
               >
-                사진 교체
-              </label>
-              <button
-                type="button"
-                onClick={handleDelete}
-                aria-label="대표 사진 삭제"
-                className="bg-pure-white/90 flex items-center justify-center"
-                style={{
-                  width: MIN_TOUCH_TARGET,
-                  height: MIN_TOUCH_TARGET,
-                  borderRadius: ACTION_RADIUS * scale,
-                }}
-              >
-                <IoTrashOutline aria-hidden="true" />
-              </button>
-            </div>
+                {canAdjust ? (
+                  <button
+                    type="button"
+                    onClick={() => setAdjustingUrl(photo.previewUrl)}
+                    className="bg-pure-white/90 inline-flex items-center justify-center font-semibold"
+                    style={{
+                      paddingLeft: REPLACE_PADDING_X * scale,
+                      paddingRight: REPLACE_PADDING_X * scale,
+                      minHeight: MIN_TOUCH_TARGET,
+                      fontSize: REPLACE_TEXT_SIZE * scale,
+                      borderRadius: ACTION_RADIUS * scale,
+                    }}
+                  >
+                    사진 조정
+                  </button>
+                ) : null}
+                <label
+                  htmlFor={inputId}
+                  className="bg-pure-white/90 inline-flex cursor-pointer items-center justify-center font-semibold"
+                  style={{
+                    paddingLeft: REPLACE_PADDING_X * scale,
+                    paddingRight: REPLACE_PADDING_X * scale,
+                    paddingTop: REPLACE_PADDING_Y * scale,
+                    paddingBottom: REPLACE_PADDING_Y * scale,
+                    minHeight: MIN_TOUCH_TARGET,
+                    minWidth: MIN_TOUCH_TARGET,
+                    fontSize: REPLACE_TEXT_SIZE * scale,
+                    borderRadius: ACTION_RADIUS * scale,
+                  }}
+                >
+                  사진 교체
+                </label>
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  aria-label="대표 사진 삭제"
+                  className="bg-pure-white/90 flex items-center justify-center"
+                  style={{
+                    width: MIN_TOUCH_TARGET,
+                    height: MIN_TOUCH_TARGET,
+                    borderRadius: ACTION_RADIUS * scale,
+                  }}
+                >
+                  <IoTrashOutline aria-hidden="true" />
+                </button>
+              </div>
+            )}
           </>
         ) : (
           <label

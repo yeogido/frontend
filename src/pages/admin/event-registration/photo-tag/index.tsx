@@ -21,6 +21,7 @@ import { useGlobalScale } from '../../../../hooks/useGlobalScale';
 import { useAdminEventRegistrationStore } from '../../../../store/adminEventRegistration.store';
 import type { ContentCreateRequest } from '../../../../types/content.type';
 import type { TagId } from '../../../../types/tag.type';
+import type { CoverPhotoCrop } from '../../../../utils/coverPhotoCrop';
 import { buildFestivalDetailPath } from '../../../../utils/routes';
 
 import BackButton from '../../../local-recommendation/components/BackButton';
@@ -36,6 +37,7 @@ import {
 } from '../types';
 import RepresentativePhotoDesktopSection from '../../../local-recommendation/tag-selection/desktop/RepresentativePhotoDesktopSection';
 import KeywordSelectionDesktopSection from '../../../local-recommendation/tag-selection/desktop/KeywordSelectionDesktopSection';
+import { cropCoverPhotoFile } from '../../../../utils/cropCoverPhotoFile';
 
 // Figma 390 디자인 기준 리터럴 px
 const PAGE_PADDING_TOP = 48;
@@ -136,6 +138,11 @@ function AdminEventPhotoTagPage({ desktop = false }: { desktop?: boolean }) {
     );
   };
 
+  // 조정 값만 바꾸므로 미리보기 주소는 그대로다(store가 해제하지 않는다).
+  const handlePhotoCropChange = (crop: CoverPhotoCrop) => {
+    if (photo) setPhotoInStore({ ...photo, crop });
+  };
+
   const handleTagToggle = (tagId: TagId) => {
     const result = toggleTag(selectedTagIds, tagId);
     setSelectedTagIds(result.selectedTagIds);
@@ -171,7 +178,11 @@ function AdminEventPhotoTagPage({ desktop = false }: { desktop?: boolean }) {
       // 실패하는 원인이었다.
       const thumbnailImageKey = photo?.file
         ? await (async () => {
-            const file = photo.file as File;
+            // 조정한 영역만 잘라서 올린다(조정 안 했으면 원본 그대로).
+            const file = await cropCoverPhotoFile(
+              photo.file as File,
+              photo.crop
+            );
             const { uploadUrl, objectKey } = await createPresignedUrl({
               fileName: file.name,
               contentType: file.type,
@@ -268,6 +279,8 @@ function AdminEventPhotoTagPage({ desktop = false }: { desktop?: boolean }) {
             <RepresentativePhotoDesktopSection
               photo={photo}
               onPhotoChange={handlePhotoChange}
+              crop={photo?.crop}
+              onCropChange={handlePhotoCropChange}
             />
             <KeywordSelectionDesktopSection
               selectedTagIds={selectedTagIds}
@@ -356,6 +369,8 @@ function AdminEventPhotoTagPage({ desktop = false }: { desktop?: boolean }) {
         <RepresentativePhotoSection
           photo={photo}
           onPhotoChange={handlePhotoChange}
+          crop={photo?.crop}
+          onCropChange={handlePhotoCropChange}
         />
         <KeywordSelectionSection
           selectedTagIds={selectedTagIds}

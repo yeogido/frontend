@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import addPhoto from '../../pages/travel-record/photo-selection/assets/photo-add-icon.svg';
@@ -10,27 +10,23 @@ import type {
   EditableReview,
   ReviewEditSubmission,
 } from '../../hooks/useReviews';
+import type { ReviewEditDraft } from '../../store/reviewEditSession.store';
 import {
-  DEFAULT_REVIEW_RATING,
   isReviewFormValid,
   MAX_REVIEW_PHOTOS,
   REVIEW_CONTENT_MAX_LENGTH,
   REVIEW_CONTENT_PLACEHOLDER,
 } from '../../utils/reviewForm';
 
-/**
- * 화면에 놓인 사진 한 장.
- *
- * 기존 사진은 imageKey를 그대로 되돌려 보내야 서버가 유지하고, 새로 고른
- * 사진은 저장할 때 업로드해서 key를 받는다. 그래서 둘을 구분해 들고 있는다.
- */
-type EditablePhoto =
-  | { id: string; kind: 'existing'; imageKey: string; src: string }
-  | { id: string; kind: 'new'; file: File; src: string };
-
 export interface ReviewEditModalProps {
   /** 수정할 후기. 없으면 닫힌 상태다. */
   review: EditableReview | undefined;
+  /**
+   * 작성 중인 사진·별점·내용. 모달 밖(useReviewEdit의 세션)에 두어서
+   * 데스크톱·모바일 뷰가 바뀌어 모달이 다시 그려져도 그대로 남는다.
+   */
+  draft: ReviewEditDraft | undefined;
+  onDraftChange: (update: (draft: ReviewEditDraft) => ReviewEditDraft) => void;
   isPending?: boolean;
   onClose: () => void;
   onSubmit: (submission: ReviewEditSubmission) => void;
@@ -38,52 +34,30 @@ export interface ReviewEditModalProps {
 
 function ReviewEditModal({
   review,
+  draft,
+  onDraftChange,
   isPending = false,
   onClose,
   onSubmit,
 }: ReviewEditModalProps) {
   const scale = Math.min(useGlobalScale(), 1);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  // 호출부가 후기 id를 key로 주므로, 다른 후기를 열면 이 컴포넌트가 새로
-  // 마운트되면서 아래 초기값이 다시 계산된다.
-  const [photos, setPhotos] = useState<EditablePhoto[]>(() =>
-    (review?.editableImages ?? [])
-      .slice(0, MAX_REVIEW_PHOTOS)
-      .map(({ imageKey, imageUrl }) => ({
-        id: `existing-${imageKey}`,
-        kind: 'existing' as const,
-        imageKey,
-        src: imageUrl,
-      }))
-  );
-  const [rating, setRating] = useState(() =>
-    Math.min(Math.max(Math.round(review?.rating ?? DEFAULT_REVIEW_RATING), 1), 5)
-  );
-  const [content, setContent] = useState(() => review?.content ?? '');
-  const photosRef = useRef(photos);
 
-  useEffect(() => {
-    photosRef.current = photos;
-  }, [photos]);
+  if (!review || !draft || typeof document === 'undefined') return null;
 
-  // 새로 고른 사진의 미리보기 URL은 화면을 벗어날 때 해제한다.
-  useEffect(
-    () => () => {
-      photosRef.current.forEach((photo) => {
-        if (photo.kind === 'new') URL.revokeObjectURL(photo.src);
-      });
-    },
-    []
-  );
-
-  if (!review || typeof document === 'undefined') return null;
+  const { photos, rating, content } = draft;
+  const setRating = (value: number) =>
+    onDraftChange((current) => ({ ...current, rating: value }));
+  const setContent = (value: string) =>
+    onDraftChange((current) => ({ ...current, content: value }));
 
   const removePhoto = (id: string) => {
-    setPhotos((current) => {
-      const removed = current.find((photo) => photo.id === id);
-      if (removed?.kind === 'new') URL.revokeObjectURL(removed.src);
-      return current.filter((photo) => photo.id !== id);
-    });
+    const removed = photos.find((photo) => photo.id === id);
+    if (removed?.kind === 'new') URL.revokeObjectURL(removed.src);
+    onDraftChange((current) => ({
+      ...current,
+      photos: current.photos.filter((photo) => photo.id !== id),
+    }));
   };
 
   // FileList는 input에 묶인 live 객체라 input.value를 비우면 함께 비워진다.
@@ -101,7 +75,10 @@ function ReviewEditModal({
 
     if (additions.length === 0) return;
 
-    setPhotos((current) => [...current, ...additions]);
+    onDraftChange((current) => ({
+      ...current,
+      photos: [...current.photos, ...additions],
+    }));
   };
 
   // 사진 목록을 못 구한 후기는 사진을 건드리지 않는 수정만 허용한다.

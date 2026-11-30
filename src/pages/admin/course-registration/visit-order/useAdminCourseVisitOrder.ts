@@ -39,6 +39,7 @@ import {
   getAdminCourseRequestValidationError,
 } from './buildAdminCourseRequest';
 import { buildAdminVisitEvents } from './buildAdminVisitEvents';
+import { cropCoverPhotoFile } from '../../../../utils/cropCoverPhotoFile';
 import {
   fetchImageAsFile,
   uploadAdminCourseImages,
@@ -234,9 +235,13 @@ export function useAdminCourseVisitOrder() {
       const placeImageUploads = placeImageEntries.filter(
         (entry): entry is { placeId: string; file: File } => entry !== null
       );
+      // 대표 사진은 조정한 영역만 잘라서 올린다(조정 안 했으면 원본 그대로).
+      const coverFile = photo?.file
+        ? await cropCoverPhotoFile(photo.file, photo.crop)
+        : null;
       const uploadedKeys = await uploadAdminCourseImages(
-        photo?.file
-          ? [photo.file, ...placeImageUploads.map((upload) => upload.file)]
+        coverFile
+          ? [coverFile, ...placeImageUploads.map((upload) => upload.file)]
           : placeImageUploads.map((upload) => upload.file)
       );
       const thumbnailKey = photo?.file

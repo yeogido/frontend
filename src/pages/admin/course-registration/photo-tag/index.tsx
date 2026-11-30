@@ -10,6 +10,7 @@ import RepresentativePhotoDesktopSection from '../../../local-recommendation/tag
 import { useGlobalScale } from '../../../../hooks/useGlobalScale';
 import { useAdminCourseRegistrationStore } from '../../../../store/adminCourseRegistration.store';
 import type { TagId } from '../../../../types/tag.type';
+import type { CoverPhotoCrop } from '../../../../utils/coverPhotoCrop';
 
 import BackButton from '../../../local-recommendation/components/BackButton';
 import KeywordSelectionSection from '../../../local-recommendation/tag-selection/components/KeywordSelectionSection';
@@ -73,6 +74,11 @@ function AdminCoursePhotoTagPage() {
     );
   };
 
+  // 조정 값만 바꾸므로 미리보기 주소는 그대로다(store가 해제하지 않는다).
+  const handlePhotoCropChange = (crop: CoverPhotoCrop) => {
+    if (photo) setPhotoInStore({ ...photo, crop });
+  };
+
   const handleTagToggle = (tagId: TagId) => {
     const result = toggleTag(selectedTagIds, tagId);
     setKeywordTagIdsInStore(Array.from(result.selectedTagIds));
@@ -106,6 +112,8 @@ function AdminCoursePhotoTagPage() {
             <RepresentativePhotoDesktopSection
               photo={photo}
               onPhotoChange={handlePhotoChange}
+              crop={photo?.crop}
+              onCropChange={handlePhotoCropChange}
             />
             <KeywordSelectionDesktopSection
               selectedTagIds={selectedTagIds}
@@ -157,6 +165,8 @@ function AdminCoursePhotoTagPage() {
         <RepresentativePhotoSection
           photo={photo}
           onPhotoChange={handlePhotoChange}
+          crop={photo?.crop}
+          onCropChange={handlePhotoCropChange}
         />
         <KeywordSelectionSection
           selectedTagIds={selectedTagIds}

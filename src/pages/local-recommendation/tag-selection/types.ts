@@ -1,4 +1,5 @@
 import type { TagId, TagDefinition } from '../../../types/tag.type';
+import type { CoverPhotoCrop } from '../../../utils/coverPhotoCrop';
 
 export type { TagDefinition, TagId };
 
@@ -6,6 +7,8 @@ export interface PhotoSelection {
   /** 수정 진입 시 기존 사진만 있고 새로 고르지 않았다면 null. */
   file: File | null;
   previewUrl: string;
+  /** 대표 사진 조정 값 — 업로드할 때 이 영역만 잘라 올린다. */
+  crop?: CoverPhotoCrop;
 }
 
 export interface TagSelectionResult {

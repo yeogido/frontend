@@ -12,11 +12,13 @@ import {
 } from '../../../../apis/auth.api';
 import { useRegions } from '../../../../hooks/useRegions';
 import type { SignupGender } from '../../../../types/auth.type';
+import type { TermsAgreementRequest } from '../../../../types/terms.type';
 import {
   signupSchema,
   SIGNUP_EMAIL_PATTERN,
   type SignupFormValues,
 } from '../schema';
+import { useSignupConsent } from './useSignupConsent';
 
 export const SIGNUP_GENDERS: { label: string; value: SignupGender }[] = [
   { label: '여성', value: 'FEMALE' },
@@ -68,6 +70,7 @@ export function useSignupForm() {
     register,
     control,
     handleSubmit,
+    getValues,
     formState: { isValid, isSubmitting, errors },
   } = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
@@ -220,31 +223,49 @@ export function useSignupForm() {
     }
   };
 
-  const onSubmit = async (values: SignupFormValues) => {
+  // 폼의 "다음". 입력을 검증한 뒤 약관 동의 화면으로 넘기기만 하고, 가입 API는
+  // 약관 화면의 "여기도 시작하기"(completeSignup)에서 부른다.
+  const onSubmit = () => {
     if (!emailAuth.token) {
       return;
     }
 
     setSubmitError('');
-
-    try {
-      await signup({
-        email: values.email.trim(),
-        password: values.password,
-        nickname: values.name.trim(),
-        gender: values.gender as SignupGender,
-        birthYear: values.birthYear,
-        regionId: Number(values.regionId),
-        emailVerificationToken: emailAuth.token,
-      });
-
-      navigate('/login', {
-        state: { signupCompleted: true, email: values.email.trim() },
-      });
-    } catch (error) {
-      setSubmitError(getApiErrorMessage(error, DEFAULT_SIGNUP_ERROR_MESSAGE));
-    }
+    consent.next();
   };
+
+  // 실패하면 throw하고, 어디에 보여 줄지는 약관 흐름(useSignupConsent)이 정한다.
+  const completeSignup = async (agreements: TermsAgreementRequest[]) => {
+    const values = getValues();
+
+    if (!emailAuth.token) {
+      return;
+    }
+
+    await signup({
+      email: values.email.trim(),
+      password: values.password,
+      nickname: values.name.trim(),
+      gender: values.gender as SignupGender,
+      birthYear: values.birthYear,
+      regionId: Number(values.regionId),
+      emailVerificationToken: emailAuth.token,
+      agreements,
+    });
+
+    // 약관 항목을 로그인으로 바꿔 치워, 뒤로 가기가 약관 항목(폼이 비어 있다)으로 가지 않게 한다.
+    navigate('/login', {
+      replace: true,
+      state: { signupCompleted: true, email: values.email.trim() },
+    });
+  };
+
+  // 약관과 무관한 가입 오류(이미 가입된 이메일 등)는 폼에 보여 준다.
+  const consent = useSignupConsent({
+    submit: completeSignup,
+    reportFormError: (error) =>
+      setSubmitError(getApiErrorMessage(error, DEFAULT_SIGNUP_ERROR_MESSAGE)),
+  });
 
   return {
     register,
@@ -267,5 +288,6 @@ export function useSignupForm() {
     handleSendCode,
     handleVerifyCode,
     onSubmit,
+    consent,
   };
 }

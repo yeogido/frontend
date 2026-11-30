@@ -5,6 +5,7 @@ import AuthLayout from '../components/layout/AuthLayout';
 import ProtectedRoute from '../components/auth/ProtectedRoute';
 import Responsive from '../components/layout/Responsive';
 import ResponsiveSameTree from '../components/layout/ResponsiveSameTree';
+import ResponsiveWithSharedState from '../components/layout/ResponsiveWithSharedState';
 import AdminRoute from '../components/auth/AdminRoute';
 import BusinessRoute from '../components/auth/BusinessRoute';
 
@@ -34,6 +35,7 @@ import FestivalRecentPage from '../pages/festival/recent';
 import FestivalSearchPage from '../pages/festival/search';
 import ReviewPage from '../pages/review';
 import ReviewDesktopPage from '../pages/review/desktop';
+import { ReviewFormStateProvider } from '../pages/review/hooks/useReviewForm';
 import CourseRegionSearchPage from '../pages/course-region-search';
 import YeogidoCoursePage from '../pages/yeogido-course';
 import YeogidoCourseDesktopPage from '../pages/yeogido-course/desktop';
@@ -70,6 +72,7 @@ import EventSelectionPage from '../pages/local-recommendation/event-selection';
 import EventSelectionDesktopPage from '../pages/local-recommendation/event-selection/desktop';
 import PlaceSelectionPage from '../pages/local-recommendation/place-selection';
 import PlaceSelectionDesktopPage from '../pages/local-recommendation/place-selection/desktop';
+import { PlaceSelectionPageStateProvider } from '../pages/local-recommendation/place-selection/usePlaceSelectionPage';
 import TagSelectionPage from '../pages/local-recommendation/tag-selection';
 import TagSelectionDesktopPage from '../pages/local-recommendation/tag-selection/desktop';
 import TravelRecordPage from '../pages/travel-record';
@@ -83,6 +86,8 @@ import TravelRecordDateSelectionPage from '../pages/travel-record/date-selection
 import TravelRecordDetailPage from '../pages/travel-record/detail/ResponsiveTravelRecordDetailPage';
 import TravelRecordFolderDecorationPage from '../pages/travel-record/folder-decoration';
 import TravelRecordPhotoSelectionPage from '../pages/travel-record/photo-selection';
+import { PhotoSelectionPageStateProvider } from '../pages/travel-record/photo-selection/usePhotoSelectionPage';
+import { FolderDecorationPageStateProvider } from '../pages/travel-record/folder-decoration/useFolderDecorationPage';
 import TravelRecordRegionSelectionPage from '../pages/travel-record/region-selection';
 import VisitOrderSelectionPage from '../pages/local-recommendation/visit-order-selection';
 import VisitOrderSelectionDesktopPage from '../pages/local-recommendation/visit-order-selection/desktop';
@@ -487,7 +492,8 @@ function AppRouter() {
         <Route
           path="/travel-record/photo-selection"
           element={
-            <Responsive
+            <ResponsiveWithSharedState
+              provider={PhotoSelectionPageStateProvider}
               desktop={<PhotoSelectionDesktopPage />}
               mobile={<TravelRecordPhotoSelectionPage />}
             />
@@ -496,7 +502,8 @@ function AppRouter() {
         <Route
           path="/travel-record/:travelRecordId/edit/photos"
           element={
-            <Responsive
+            <ResponsiveWithSharedState
+              provider={PhotoSelectionPageStateProvider}
               desktop={<PhotoSelectionDesktopPage />}
               mobile={<TravelRecordPhotoSelectionPage />}
             />
@@ -505,7 +512,8 @@ function AppRouter() {
         <Route
           path="/travel-record/folder-decoration"
           element={
-            <Responsive
+            <ResponsiveWithSharedState
+              provider={FolderDecorationPageStateProvider}
               desktop={<FolderDecorationDesktopPage />}
               mobile={<TravelRecordFolderDecorationPage />}
             />
@@ -514,7 +522,8 @@ function AppRouter() {
         <Route
           path="/travel-record/:travelRecordId/edit/decorate"
           element={
-            <Responsive
+            <ResponsiveWithSharedState
+              provider={FolderDecorationPageStateProvider}
               desktop={<FolderDecorationDesktopPage />}
               mobile={<TravelRecordFolderDecorationPage />}
             />
@@ -599,7 +608,11 @@ function AppRouter() {
       <Route
         path="/review"
         element={
-          <Responsive desktop={<ReviewDesktopPage />} mobile={<ReviewPage />} />
+          <ResponsiveWithSharedState
+            provider={ReviewFormStateProvider}
+            desktop={<ReviewDesktopPage />}
+            mobile={<ReviewPage />}
+          />
         }
       />
 
@@ -696,7 +709,8 @@ function AppRouter() {
         <Route
           path="/local-recommendation/place-selection"
           element={
-            <Responsive
+            <ResponsiveWithSharedState
+              provider={PlaceSelectionPageStateProvider}
               desktop={<PlaceSelectionDesktopPage />}
               mobile={<PlaceSelectionPage />}
             />
