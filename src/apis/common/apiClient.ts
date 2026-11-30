@@ -39,6 +39,7 @@ const AUTH_EXEMPT_PATHS = [
   '/auth/password/send-code',
   '/auth/password/verify-code',
   '/auth/password/reset',
+  '/terms',
 ];
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
