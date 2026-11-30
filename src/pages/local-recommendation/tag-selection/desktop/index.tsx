@@ -26,6 +26,7 @@ function TagSelectionDesktopPage({ onComplete }: TagSelectionDesktopPageProps) {
     submitError,
     shouldShowImageRecoveryMessage,
     handlePhotoChange,
+    handlePhotoCropChange,
     handleTagToggle,
     handleComplete,
   } = useTagSelection({ onComplete });
@@ -53,6 +54,8 @@ function TagSelectionDesktopPage({ onComplete }: TagSelectionDesktopPageProps) {
           <RepresentativePhotoDesktopSection
             photo={photo}
             onPhotoChange={handlePhotoChange}
+            crop={photo?.crop}
+            onCropChange={handlePhotoCropChange}
           />
 
           <KeywordSelectionDesktopSection

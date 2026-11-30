@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { fetchHashtags } from '../../../apis/hashtags';
 import type { Hashtag } from '../../../apis/hashtags';
 import { tagDefinitionMap } from '../../../constants/tags';
+import type { CoverPhotoCrop } from '../../../utils/coverPhotoCrop';
 import {
   LOCAL_RECOMMENDATION_COVER_IMAGE_ID,
   useLocalRecommendationStore,
@@ -51,6 +52,9 @@ export function useTagSelection({ onComplete }: UseTagSelectionOptions = {}) {
   const removePendingImage = useLocalRecommendationStore(
     (state) => state.removePendingImage
   );
+  const setPendingImageCrop = useLocalRecommendationStore(
+    (state) => state.setPendingImageCrop
+  );
   const clearThumbnail = useLocalRecommendationStore(
     (state) => state.clearThumbnail
   );
@@ -66,6 +70,7 @@ export function useTagSelection({ onComplete }: UseTagSelectionOptions = {}) {
       return {
         file: savedCoverImage.originalFile,
         previewUrl: savedCoverImage.previewUrl,
+        crop: savedCoverImage.crop,
       };
     }
     // 새로 고른 파일이 없으면(수정 진입 직후) 기존 대표 사진을 보여준다.
@@ -119,6 +124,12 @@ export function useTagSelection({ onComplete }: UseTagSelectionOptions = {}) {
       previewUrl,
     });
     setPhoto({ file, previewUrl });
+  };
+
+  const handlePhotoCropChange = (crop: CoverPhotoCrop) => {
+    if (submittingRef.current) return;
+    setPhoto((current) => (current ? { ...current, crop } : current));
+    setPendingImageCrop(LOCAL_RECOMMENDATION_COVER_IMAGE_ID, crop);
   };
 
   const handleTagToggle = (tagId: TagId) => {
@@ -190,6 +201,7 @@ export function useTagSelection({ onComplete }: UseTagSelectionOptions = {}) {
     submitError,
     shouldShowImageRecoveryMessage,
     handlePhotoChange,
+    handlePhotoCropChange,
     handleTagToggle,
     handleComplete,
     goBack: () => navigate('/local-recommendation/course-info'),

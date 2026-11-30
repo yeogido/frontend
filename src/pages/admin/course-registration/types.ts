@@ -1,4 +1,5 @@
 import type { PlaceItem } from '../../local-recommendation/place-selection/types';
+import type { CoverPhotoCrop } from '../../../utils/coverPhotoCrop';
 
 export interface AdminCoursePhoto {
   /**
@@ -7,6 +8,8 @@ export interface AdminCoursePhoto {
    */
   file: File | null;
   previewUrl: string;
+  /** 대표 사진 조정 값 — 업로드할 때 이 영역만 잘라 올린다. */
+  crop?: CoverPhotoCrop;
 }
 
 export interface AdminCoursePlaceItem extends PlaceItem {
