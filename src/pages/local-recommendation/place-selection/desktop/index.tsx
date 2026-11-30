@@ -17,6 +17,7 @@ import PlacePhotoDesktopModal from './PlacePhotoDesktopModal';
 function PlaceSelectionDesktopPage() {
   const {
     day,
+    query,
     setQuery,
     searchResults,
     isLoading,
@@ -54,6 +55,7 @@ function PlaceSelectionDesktopPage() {
             placeholder="장소명을 검색해 주세요"
             label="장소명 검색"
             onQueryChange={setQuery}
+            initialQuery={query}
           />
         }
         statusMessage={

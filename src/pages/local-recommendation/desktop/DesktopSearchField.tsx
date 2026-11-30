@@ -25,6 +25,8 @@ interface DesktopSearchFieldProps {
   onSuggestionSelect?: (suggestion: string) => void;
   /** 부모가 입력값을 비워야 할 때(선택 완료 등) 바꿔서 리셋한다. */
   resetKey?: string | number;
+  /** 처음 보여 줄 검색어 — 모바일에서 넘어와도 검색창이 결과와 같은 검색어를 보여 준다. */
+  initialQuery?: string;
 }
 
 /**
@@ -41,13 +43,14 @@ function DesktopSearchField({
   filterSuggestions = true,
   onSuggestionSelect,
   resetKey,
+  initialQuery = '',
 }: DesktopSearchFieldProps) {
   const inputId = useId();
   const listboxId = useId();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const shouldSelectAfterCompositionRef = useRef(false);
   const skipEnterKeyUpRef = useRef(false);
-  const [state, setState] = useState({ value: '', resetKey });
+  const [state, setState] = useState({ value: initialQuery, resetKey });
   const [isOpen, setIsOpen] = useState(false);
   const query = state.resetKey === resetKey ? state.value : '';
 

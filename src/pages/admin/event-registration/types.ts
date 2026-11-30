@@ -1,4 +1,5 @@
 import type { OfficialLink } from '../../../types/content.type';
+import type { CoverPhotoCrop } from '../../../utils/coverPhotoCrop';
 
 export interface AdminEventBasicInfo {
   placeName: string;
@@ -28,6 +29,8 @@ export interface AdminEventPhoto {
    */
   file: File | null;
   previewUrl: string;
+  /** 대표 사진 조정 값 — 업로드할 때 이 영역만 잘라 올린다. */
+  crop?: CoverPhotoCrop;
 }
 
 export const eventCategoryOptions = [

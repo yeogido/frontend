@@ -37,6 +37,7 @@ function TagSelectionPage({ onComplete }: TagSelectionPageProps) {
     submitError,
     shouldShowImageRecoveryMessage,
     handlePhotoChange,
+    handlePhotoCropChange,
     handleTagToggle,
     handleComplete,
     goBack,
@@ -77,6 +78,8 @@ function TagSelectionPage({ onComplete }: TagSelectionPageProps) {
         <RepresentativePhotoSection
           photo={photo}
           onPhotoChange={handlePhotoChange}
+          crop={photo?.crop}
+          onCropChange={handlePhotoCropChange}
         />
         <KeywordSelectionSection
           selectedTagIds={selectedTagIds}

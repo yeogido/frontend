@@ -56,6 +56,7 @@ import {
   subscribeToTravelRecordSave,
   isTravelRecordSaving,
 } from './saveState';
+import { createSharedPageState } from '../../../components/layout/sharedPageState';
 
 interface DraggingStickerState {
   seed: FolderDecorationSeed;
@@ -74,7 +75,7 @@ const createPreviewPhotoUrls = (photos: TravelRecordPhotoDraft[]) =>
     );
 
 /** 폴더 꾸미기 화면의 상태·스티커 드래그·저장. 모바일·데스크톱이 함께 쓴다. */
-export function useFolderDecorationPage() {
+function useFolderDecorationPageState() {
   const navigate = useNavigate();
   const { travelRecordId } = useParams<{ travelRecordId: string }>();
   const location = useLocation();
@@ -510,3 +511,14 @@ export function useFolderDecorationPage() {
     showToast,
   };
 }
+
+const sharedState = createSharedPageState(
+  useFolderDecorationPageState,
+  'useFolderDecorationPage'
+);
+
+/** 데스크톱·모바일 뷰가 경계를 넘어도 상태가 남도록 라우트에서 감싸는 Provider. */
+export const FolderDecorationPageStateProvider = sharedState.Provider;
+
+/** 라우트의 FolderDecorationPageStateProvider가 한 번만 만든 화면 상태를 두 뷰가 같이 읽는다. */
+export const useFolderDecorationPage = sharedState.useSharedPageState;

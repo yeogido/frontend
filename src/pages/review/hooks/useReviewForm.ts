@@ -19,12 +19,13 @@ import {
   isReviewableTargetType,
   type ReviewTargetType,
 } from '../constants/reviewTarget';
+import { createSharedPageState } from '../../../components/layout/sharedPageState';
 
 /**
  * 후기 작성 화면의 대상 해석·폼 상태·제출을 모은다. 화면은 이 훅이
  * 돌려주는 값만 그린다.
  */
-export function useReviewForm() {
+function useReviewFormState() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -179,5 +180,13 @@ export function useReviewForm() {
     handleSubmit,
   };
 }
+
+const sharedState = createSharedPageState(useReviewFormState, 'useReviewForm');
+
+/** 데스크톱·모바일 뷰가 경계를 넘어도 상태가 남도록 라우트에서 감싸는 Provider. */
+export const ReviewFormStateProvider = sharedState.Provider;
+
+/** 라우트의 ReviewFormStateProvider가 한 번만 만든 화면 상태를 두 뷰가 같이 읽는다. */
+export const useReviewForm = sharedState.useSharedPageState;
 
 export default useReviewForm;

@@ -12,6 +12,7 @@ import {
 } from '../utils/courseDetail.ts';
 import { DURATION_TYPE_TO_FORM_DURATION } from '../pages/local-recommendation/course-basic-info/constants/options.ts';
 import { compressImage } from '../utils/imageCompression.ts';
+import type { CoverPhotoCrop } from '../utils/coverPhotoCrop.ts';
 
 export const LOCAL_RECOMMENDATION_COVER_IMAGE_ID = 'cover-image';
 
@@ -88,6 +89,8 @@ export interface PendingImage {
   previewUrl: string;
   isCompressing: boolean;
   compressionPromise: Promise<File>;
+  /** 대표 사진 조정 값 — 업로드할 때 이 영역만 잘라 올린다. 장소 사진은 없다. */
+  crop?: CoverPhotoCrop;
 }
 
 export interface LocalRecommendationState {
@@ -119,6 +122,8 @@ export interface LocalRecommendationState {
     placeId: string,
     data: { file: File; previewUrl: string }
   ) => void;
+  /** 대표 사진 조정 값을 바꾼다. 사진을 새로 고르면 조정 값은 처음으로 돌아간다. */
+  setPendingImageCrop: (placeId: string, crop: CoverPhotoCrop) => void;
   removePendingImage: (placeId: string) => void;
   clearPendingImages: () => void;
   resetDraft: () => void;
@@ -417,6 +422,17 @@ export const useLocalRecommendationStore = create<LocalRecommendationState>()(
           });
         });
       },
+      setPendingImageCrop: (placeId, crop) =>
+        set((state) => {
+          const current = state.pendingImages[placeId];
+          if (!current) return state;
+          return {
+            pendingImages: {
+              ...state.pendingImages,
+              [placeId]: { ...current, crop },
+            },
+          };
+        }),
       removePendingImage: (placeId) =>
         set((state) => {
           const pendingImage = state.pendingImages[placeId];

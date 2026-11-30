@@ -44,6 +44,7 @@ import {
   fetchVisitEventTravelData,
   type VisitEventTravelData,
 } from '../useVisitEventTravelData';
+import { cropCoverPhotoFile } from '../../../../utils/cropCoverPhotoFile';
 
 function invalidateCourseListCaches(
   queryClient: ReturnType<typeof useQueryClient>
@@ -288,12 +289,16 @@ export function useVisitOrderSelection() {
           ]
         : placeImageUploads.map(({ pendingImage }) => pendingImage);
       const files = await Promise.all(
-        pendingUploads.map(
-          async (pendingImage) =>
+        pendingUploads.map(async (pendingImage) => {
+          const file =
             pendingImage.compressedFile ??
             (await pendingImage.compressionPromise) ??
-            pendingImage.originalFile
-        )
+            pendingImage.originalFile;
+
+          // 대표 사진은 조정한 영역만 잘라 올린다. 조정 값이 비율이라
+          // 압축본을 잘라도 미리보기와 같은 영역이 나온다.
+          return cropCoverPhotoFile(file, pendingImage.crop);
+        })
       );
       const uploadedKeys =
         files.length > 0 ? await uploadCourseImages(files) : [];

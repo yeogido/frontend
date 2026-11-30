@@ -41,6 +41,8 @@ interface SelectionPageLayoutProps<T> {
   /** Optional loading/error/empty message shown above the results list. */
   statusMessage?: ReactNode;
   hideEmptySearchSuggestions?: boolean;
+  /** 검색창에 보여 줄 검색어. 화면 전환 뒤에도 입력과 결과가 같은 검색어를 가리키게 한다. */
+  searchInitialQuery?: string;
 }
 
 function SelectionPageLayout<T>({
@@ -59,6 +61,7 @@ function SelectionPageLayout<T>({
   renderItem,
   statusMessage,
   hideEmptySearchSuggestions = false,
+  searchInitialQuery,
 }: SelectionPageLayoutProps<T>) {
   const scale = useGlobalScale();
   const titleSize = TITLE_FONT_SIZE * scale;
@@ -99,6 +102,7 @@ function SelectionPageLayout<T>({
 
         <div style={{ marginTop: SEARCH_MARGIN_TOP * scale }}>
           <SearchBar
+            initialQuery={searchInitialQuery}
             className="max-w-none [&:has(input:placeholder-shown)_[role=listbox]]:hidden"
             placeholder={searchPlaceholder}
             label={searchLabel}
