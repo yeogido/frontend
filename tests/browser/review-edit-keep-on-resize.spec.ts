@@ -128,3 +128,41 @@ test('후기 수정 모달은 데스크톱·모바일 전환 뒤에도 사진과
   );
   await expect(newPhotos).toHaveCount(0);
 });
+
+test('수정 요청 중에 뷰가 바뀌어도 같은 후기를 다시 제출하지 않는다', async ({
+  page,
+}) => {
+  await setUpSession(page);
+  let patchCount = 0;
+  let releasePatch: () => void = () => undefined;
+  // 뒤에 등록한 route가 먼저 잡는다 — 수정 요청만 붙잡아 두고 나머지는 위로 넘긴다.
+  await page.route('**/api/v1/reviews/7', async (route) => {
+    if (route.request().method() !== 'PATCH') return route.fallback();
+    patchCount += 1;
+    await new Promise<void>((resolve) => {
+      releasePatch = resolve;
+    });
+    return route.fulfill({ json: { result: { reviewId: 7 } } });
+  });
+
+  await page.setViewportSize(DESKTOP);
+  await page.goto('/yeogido-course/detail/1/reviews');
+  await page.getByRole('button', { name: '리뷰 메뉴' }).first().click();
+  await page.getByRole('menuitem', { name: '수정' }).click();
+
+  const dialog = page.getByRole('dialog', { name: '후기 수정' });
+  await dialog
+    .getByRole('textbox', { name: '코스 총평' })
+    .fill('바다가 정말 예뻤어요. 내용을 조금 고쳤어요.');
+  await dialog.getByRole('button', { name: '수정 완료' }).click();
+  await expect.poll(() => patchCount).toBe(1);
+
+  await page.setViewportSize(MOBILE);
+  const pendingButton = dialog.getByRole('button', { name: '수정 중...' });
+  await expect(pendingButton).toBeDisabled();
+  await pendingButton.click({ force: true });
+
+  releasePatch();
+  await expect(dialog).toBeHidden();
+  expect(patchCount).toBe(1);
+});

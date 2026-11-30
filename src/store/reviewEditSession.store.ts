@@ -20,6 +20,8 @@ export interface ReviewEditDraft {
 }
 
 interface ReviewEditSession {
+  /** 모달을 열 때마다 새로 붙는 번호. 늦게 끝난 제출이 다른 세션을 닫지 않게 한다. */
+  id: number;
   /**
    * 모달을 연 history 항목(location.key). 데스크톱·모바일 뷰가 바뀌어도 같은
    * 항목이라 세션을 이어받고, 다른 화면으로 가면 맞지 않아 보이지 않는다.
@@ -27,6 +29,11 @@ interface ReviewEditSession {
   ownerKey: string;
   review: EditableReview;
   draft: ReviewEditDraft;
+  /**
+   * 수정 요청을 보내는 중인지. 뷰가 바뀌면 화면의 mutation 상태는 처음부터
+   * 다시 시작하므로, 중복 제출을 막으려면 세션에 들고 있어야 한다.
+   */
+  isSubmitting: boolean;
 }
 
 interface ReviewEditSessionState {
@@ -36,7 +43,9 @@ interface ReviewEditSessionState {
     ownerKey: string,
     update: (draft: ReviewEditDraft) => ReviewEditDraft
   ) => void;
-  close: (ownerKey: string) => void;
+  setSubmitting: (sessionId: number, isSubmitting: boolean) => void;
+  /** sessionId를 주면 그 세션이 아직 열려 있을 때만 닫는다. */
+  close: (ownerKey: string, sessionId?: number) => void;
 }
 
 export function createReviewEditDraft(review: EditableReview): ReviewEditDraft {
@@ -56,6 +65,8 @@ export function createReviewEditDraft(review: EditableReview): ReviewEditDraft {
     content: review.content ?? '',
   };
 }
+
+let nextSessionId = 1;
 
 // 새로 고른 사진의 미리보기 URL은 세션이 끝날 때 해제한다.
 const revokeNewPhotos = (draft: ReviewEditDraft) =>
@@ -77,7 +88,13 @@ export const useReviewEditSessionStore = create<ReviewEditSessionState>(
       const previous = get().session;
       if (previous) revokeNewPhotos(previous.draft);
       set({
-        session: { ownerKey, review, draft: createReviewEditDraft(review) },
+        session: {
+          id: nextSessionId++,
+          ownerKey,
+          review,
+          draft: createReviewEditDraft(review),
+          isSubmitting: false,
+        },
       });
     },
     updateDraft: (ownerKey, update) =>
@@ -91,9 +108,16 @@ export const useReviewEditSessionStore = create<ReviewEditSessionState>(
             }
           : state
       ),
-    close: (ownerKey) => {
+    setSubmitting: (sessionId, isSubmitting) =>
+      set((state) =>
+        state.session?.id === sessionId
+          ? { session: { ...state.session, isSubmitting } }
+          : state
+      ),
+    close: (ownerKey, sessionId) => {
       const { session } = get();
       if (session?.ownerKey !== ownerKey) return;
+      if (sessionId !== undefined && session.id !== sessionId) return;
       revokeNewPhotos(session.draft);
       set({ session: null });
     },

@@ -433,6 +433,9 @@ export function useReviewEdit() {
   const openSession = useReviewEditSessionStore((state) => state.open);
   const updateDraft = useReviewEditSessionStore((state) => state.updateDraft);
   const closeSession = useReviewEditSessionStore((state) => state.close);
+  const setSubmitting = useReviewEditSessionStore(
+    (state) => state.setSubmitting
+  );
   const editingReview = session?.review ?? null;
   const { showToast } = useToast();
   const updateReviewMutation = useUpdateReview();
@@ -446,9 +449,14 @@ export function useReviewEdit() {
     content,
     photos,
   }: ReviewEditSubmission) => {
-    if (!editingReview || updateReviewMutation.isPending) {
+    if (!session || session.isSubmitting) {
       return;
     }
+
+    // 제출을 시작한 세션을 기억해 둔다. 끝났을 때 그 세션만 닫아야, 그사이
+    // 새로 연 모달(다른 후기)의 초안과 사진을 지우지 않는다.
+    const { id: sessionId, review: targetReview } = session;
+    setSubmitting(sessionId, true);
 
     try {
       let images: ReviewImageRequest[] | undefined;
@@ -467,13 +475,15 @@ export function useReviewEdit() {
       }
 
       await updateReviewMutation.mutateAsync({
-        reviewId: editingReview.id,
+        reviewId: targetReview.id,
         request: { rating, content, ...(images ? { images } : {}) },
       });
-      closeEditor();
+      closeSession(ownerKey, sessionId);
       showToast('후기를 수정했어요.');
     } catch (error) {
       showToast(getApiErrorMessage(error, '후기를 수정하지 못했어요.'));
+    } finally {
+      setSubmitting(sessionId, false);
     }
   };
 
@@ -485,7 +495,7 @@ export function useReviewEdit() {
       draft: session?.draft,
       onDraftChange: (update: (draft: ReviewEditDraft) => ReviewEditDraft) =>
         updateDraft(ownerKey, update),
-      isPending: updateReviewMutation.isPending,
+      isPending: Boolean(session?.isSubmitting),
       onClose: closeEditor,
       onSubmit: (submission: ReviewEditSubmission) =>
         void submitEdit(submission),
