@@ -1,3 +1,5 @@
+import type { TermsAgreementRequest } from './terms.type';
+
 export interface LoginRequest {
   email: string;
   password: string;
@@ -11,6 +13,10 @@ export interface LoginResult {
   role: string;
   accessToken: string;
   refreshToken: string;
+  // 약관 재동의가 필요한지. 로그인(이메일/소셜/소셜 가입 완료) 응답에 포함된다.
+  // 소셜 콜백 등이 이 값 없이 만드는 객체도 있어 optional이며, 쓰기 시작하는 화면에서
+  // 필수로 올린다.
+  termsAgreementRequired?: boolean;
 }
 
 export type SocialProvider = 'KAKAO' | 'NAVER';
@@ -34,6 +40,8 @@ export interface SocialLoginResult {
   role: string | null;
   accessToken: string | null;
   refreshToken: string | null;
+  // 기존 회원 로그인일 때만 값이 있다(신규 회원은 약관을 가입 요청에서 받는다).
+  termsAgreementRequired?: boolean | null;
   temporaryToken: string | null;
   email: string | null;
   name: string | null;
@@ -47,6 +55,9 @@ export interface SocialSignupCompleteRequest {
   gender: SocialGender;
   birthYear: string;
   regionId: number;
+  // 서버는 필수로 요구한다(type/version/agreed 전부). 가입 화면이 아직 약관을 받지
+  // 않아 optional로 두고, 동의 UI를 붙이는 변경에서 필수로 올린다.
+  agreements?: TermsAgreementRequest[];
 }
 
 // 이메일 회원가입 전용 gender. 소셜 로그인 프로필 완성 폼(SocialGender)과
@@ -75,6 +86,9 @@ export interface SignupRequest {
   birthYear: string;
   regionId: number;
   emailVerificationToken: string;
+  // 서버는 필수로 요구한다(type/version/agreed 전부). 위 소셜 가입 요청과 같은 이유로
+  // optional이다.
+  agreements?: TermsAgreementRequest[];
 }
 
 // 서버 응답의 result 필드 구조 (스웨거 기준: POST /api/v1/auth/signup)
