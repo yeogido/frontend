@@ -14,6 +14,7 @@ import { BIRTH_YEARS } from '../../../../constants/birthYears';
 import { getFullRegionName } from '../../../../utils/regionName';
 import SelectField from '../components/SelectField';
 import { SIGNUP_GENDERS, useSignupForm } from '../hooks/useSignupForm';
+import TermsConsentDesktop from './TermsConsentDesktop';
 
 /** 이메일 회원가입 폼 — Figma 데스크톱 시안(5691:28072). */
 function SignupEmailDesktop() {
@@ -23,7 +24,6 @@ function SignupEmailDesktop() {
     handleSubmit,
     errors,
     isValid,
-    isSubmitting,
     regionsData,
     emailCheck,
     emailAuth,
@@ -38,7 +38,12 @@ function SignupEmailDesktop() {
     handleSendCode,
     handleVerifyCode,
     onSubmit,
+    consent,
   } = useSignupForm();
+
+  if (consent.step === 'consent') {
+    return <TermsConsentDesktop consent={consent} />;
+  }
 
   return (
     <AuthDesktopLayout>
@@ -282,12 +287,10 @@ function SignupEmailDesktop() {
 
             <button
               type="submit"
-              disabled={
-                !isValid || isSubmitting || emailAuth.status !== 'verified'
-              }
+              disabled={!isValid || emailAuth.status !== 'verified'}
               className={AUTH_SUBMIT_BUTTON_CLASS}
             >
-              {isSubmitting ? '가입 처리 중...' : '여기도 시작하기'}
+              다음
             </button>
           </div>
         </div>
