@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   type InfiniteData,
   type QueryKey,
@@ -32,6 +33,11 @@ import type {
   UpdateReviewResponse,
 } from '../types/review.type';
 import type { GetMyPostsResponse } from '../types/user.type';
+import {
+  retainReviewEditSession,
+  useReviewEditSessionStore,
+  type ReviewEditDraft,
+} from '../store/reviewEditSession.store';
 
 const REVIEW_NOT_FOUND_CODE = 'REVIEW4041';
 const COURSE_NOT_FOUND_CODE = 'COURSE4041';
@@ -418,13 +424,22 @@ export interface ReviewEditSubmission {
  * 순서는 1부터 연속이어야 한다(REVIEW4002).
  */
 export function useReviewEdit() {
-  const [editingReview, setEditingReview] = useState<EditableReview | null>(
-    null
+  // 열린 모달과 작성 중인 내용은 store에 두고 지금 history 항목으로 주인을
+  // 가린다 — 데스크톱·모바일 뷰가 바뀌어도 모달과 새로 고른 사진이 남는다.
+  const { key: ownerKey } = useLocation();
+  const session = useReviewEditSessionStore((state) =>
+    state.session?.ownerKey === ownerKey ? state.session : null
   );
+  const openSession = useReviewEditSessionStore((state) => state.open);
+  const updateDraft = useReviewEditSessionStore((state) => state.updateDraft);
+  const closeSession = useReviewEditSessionStore((state) => state.close);
+  const editingReview = session?.review ?? null;
   const { showToast } = useToast();
   const updateReviewMutation = useUpdateReview();
 
-  const closeEditor = () => setEditingReview(null);
+  useEffect(() => retainReviewEditSession(ownerKey), [ownerKey]);
+
+  const closeEditor = () => closeSession(ownerKey);
 
   const submitEdit = async ({
     rating,
@@ -463,9 +478,13 @@ export function useReviewEdit() {
   };
 
   return {
-    requestEdit: setEditingReview,
+    requestEdit: (review: EditableReview | null) =>
+      review ? openSession(ownerKey, review) : closeSession(ownerKey),
     editorProps: {
       review: editingReview ?? undefined,
+      draft: session?.draft,
+      onDraftChange: (update: (draft: ReviewEditDraft) => ReviewEditDraft) =>
+        updateDraft(ownerKey, update),
       isPending: updateReviewMutation.isPending,
       onClose: closeEditor,
       onSubmit: (submission: ReviewEditSubmission) =>
