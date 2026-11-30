@@ -25,8 +25,11 @@ interface PinchStart {
   zoom: number;
 }
 
-const getDistance = (points: { x: number; y: number }[]) =>
-  Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+// 두 손가락 확대는 먼저 닿은 두 포인터로만 계산한다(세 번째 손가락은 무시).
+const getPinchDistance = (pointers: Map<number, { x: number; y: number }>) => {
+  const [first, second] = [...pointers.values()];
+  return Math.hypot(first.x - second.x, first.y - second.y);
+};
 
 /**
  * 대표 사진 미리보기. 조정 값(crop)대로 사진을 틀 안에 놓고, 조정 중에는
@@ -62,12 +65,15 @@ function AdjustableCoverPhoto({
       y: event.clientY,
     });
 
-    if (pointersRef.current.size === 2) {
-      pinchStartRef.current = {
-        distance: getDistance([...pointersRef.current.values()]),
-        zoom: dragCropRef.current.zoom,
-      };
-    }
+    if (pointersRef.current.size === 2) startPinch();
+  };
+
+  // 지금 남은 두 포인터의 거리와 현재 배율을 확대 기준으로 삼는다.
+  const startPinch = () => {
+    pinchStartRef.current = {
+      distance: getPinchDistance(pointersRef.current),
+      zoom: dragCropRef.current.zoom,
+    };
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -82,7 +88,7 @@ function AdjustableCoverPhoto({
     pointersRef.current.set(event.pointerId, next);
 
     if (pointersRef.current.size >= 2 && pinchStartRef.current) {
-      const distance = getDistance([...pointersRef.current.values()]);
+      const distance = getPinchDistance(pointersRef.current);
       const pinchStart = pinchStartRef.current;
       emit(
         zoomCoverPhotoCrop(
@@ -111,7 +117,10 @@ function AdjustableCoverPhoto({
 
   const handlePointerEnd = (event: PointerEvent<HTMLDivElement>) => {
     pointersRef.current.delete(event.pointerId);
-    if (pointersRef.current.size < 2) pinchStartRef.current = null;
+    // 손가락 하나가 떨어져 기준이 되는 두 포인터가 바뀌면 그 자리에서 다시
+    // 기준을 잡는다 — 이전 거리로 계산하면 배율이 갑자기 튄다.
+    if (pointersRef.current.size >= 2) startPinch();
+    else pinchStartRef.current = null;
   };
 
   return (

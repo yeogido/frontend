@@ -40,11 +40,14 @@ function AdminCourseRegistrationPreviewPage() {
 
     let isActive = true;
     let url: string | null = null;
-    void cropCoverPhotoFile(file, photo.crop).then((cropped) => {
-      if (!isActive) return;
-      url = URL.createObjectURL(cropped);
-      setCroppedPreview({ source: cropKey, url });
-    });
+    void cropCoverPhotoFile(file, photo.crop)
+      .then((cropped) => {
+        if (!isActive) return;
+        url = URL.createObjectURL(cropped);
+        setCroppedPreview({ source: cropKey, url });
+      })
+      // 자르지 못하면 원본 미리보기를 그대로 둔다(업로드할 때 다시 자른다).
+      .catch(() => undefined);
 
     return () => {
       isActive = false;
