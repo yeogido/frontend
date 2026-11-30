@@ -46,6 +46,13 @@ export interface SignupConsentFlowDeps {
    * 단계를 히스토리 항목으로 만든다. 주소가 바뀌어 단계가 맞춰질 때(setStep)는 부르지 않는다.
    */
   readonly onStepChange?: (step: ConsentStep) => void;
+  /**
+   * 모든 오류를 약관 화면에 보여 준다. 되돌아갈 폼이 없는 기존 회원 재동의 모달이 쓴다.
+   * 기본값(false)에서는 약관·네트워크 오류만 약관 화면에 보이고 나머지는 reportFormError로 간다.
+   */
+  readonly showAllErrors?: boolean;
+  /** 약관 코드가 아닌 오류에 쓸 기본 문구. 기본은 회원가입 실패 문구다. */
+  readonly fallbackErrorMessage?: string;
 }
 
 export interface SignupConsentFlow {
@@ -58,6 +65,8 @@ export interface SignupConsentFlow {
   readonly toggle: (key: keyof ConsentChecks) => void;
   /** 약관 화면의 "여기도 시작하기". 가입 API를 한 번만 부른다. */
   readonly submit: () => Promise<void>;
+  /** 처음 상태로 되돌린다. 닫혔다가 다시 열리는 화면(재동의 모달)이 이전 체크와 제출 상태를 남기지 않게 한다. */
+  readonly reset: () => void;
   /** 주소(히스토리)가 정한 단계를 맞춘다. onStepChange는 부르지 않는다. */
   readonly setStep: (step: ConsentStep) => void;
   /** 화면이 다시 그려질 때 최신 약관 응답과 폼 값을 쓰도록 의존성을 바꾼다. */
@@ -92,12 +101,13 @@ export function createSignupConsentFlow(
   initialDeps: SignupConsentFlowDeps
 ): SignupConsentFlow {
   let deps = initialDeps;
-  let state: ConsentState = {
+  const initialState: ConsentState = {
     step: 'form',
     checks: UNCHECKED,
     isSubmitting: false,
     error: '',
   };
+  let state: ConsentState = initialState;
   const listeners = new Set<() => void>();
 
   const setState = (patch: Partial<ConsentState>) => {
@@ -115,6 +125,9 @@ export function createSignupConsentFlow(
 
     if (!agreements || !isAllChecked(state.checks)) return;
 
+    const fallbackMessage =
+      deps.fallbackErrorMessage ?? DEFAULT_SIGNUP_ERROR_MESSAGE;
+
     setState({ isSubmitting: true, error: '' });
 
     try {
@@ -128,16 +141,16 @@ export function createSignupConsentFlow(
         setState({
           isSubmitting: false,
           checks: UNCHECKED,
-          error: getTermsErrorMessage(error, DEFAULT_SIGNUP_ERROR_MESSAGE),
+          error: getTermsErrorMessage(error, fallbackMessage),
         });
         await deps.refetchTerms().catch(() => undefined);
         return;
       }
 
-      if (isConsentScreenError(error)) {
+      if (deps.showAllErrors || isConsentScreenError(error)) {
         setState({
           isSubmitting: false,
-          error: getTermsErrorMessage(error, DEFAULT_SIGNUP_ERROR_MESSAGE),
+          error: getTermsErrorMessage(error, fallbackMessage),
         });
         // 서버에 약관이 아직 없다는 응답이면 조회도 실패 상태가 되게 다시 받는다.
         if (code === TERMS_UNAVAILABLE_CODE) {
@@ -170,6 +183,10 @@ export function createSignupConsentFlow(
 
       setState({ step: 'form', error: '' });
       deps.onStepChange?.('form');
+    },
+    reset: () => {
+      state = initialState;
+      listeners.forEach((listener) => listener());
     },
     setStep: (step) => {
       if (state.step !== step) setState({ step });

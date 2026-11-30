@@ -26,19 +26,39 @@ const STATUS_MARGIN_TOP = 16;
 const STATUS_FONT_SIZE = 12;
 const STATUS_LINE_HEIGHT = 16;
 
+/** 체크 목록이 쓰는 값. 가입 약관 화면과 기존 회원 재동의 모달이 함께 쓴다. */
+export type TermsChecklistConsent = Pick<
+  SignupConsent,
+  | 'checks'
+  | 'privacyTerms'
+  | 'toggleAll'
+  | 'toggle'
+  | 'termsStatus'
+  | 'termsErrorMessage'
+  | 'retryTerms'
+  | 'error'
+>;
+
 interface TermsConsentChecklistProps {
-  readonly consent: SignupConsent;
+  readonly consent: TermsChecklistConsent;
   readonly scale: number;
   /** PC 시안은 전체 동의를 켜면 카드 배경이 회색이 된다. */
   readonly tintCheckedCard?: boolean;
+  /** 개인정보 보기 모달이 열리고 닫힐 때 알린다. 열려 있는 동안 바깥 ESC·배경 처리를 막는 데 쓴다. */
+  readonly onPrivacyOpenChange?: (isOpen: boolean) => void;
 }
 
 function TermsConsentChecklist({
   consent,
   scale,
   tintCheckedCard = false,
+  onPrivacyOpenChange,
 }: TermsConsentChecklistProps) {
-  const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
+  const [isPrivacyOpen, setIsPrivacyOpenState] = useState(false);
+  const setIsPrivacyOpen = (isOpen: boolean) => {
+    setIsPrivacyOpenState(isOpen);
+    onPrivacyOpenChange?.(isOpen);
+  };
   const s = (value: number) => value * scale;
   const { checks, privacyTerms } = consent;
   const isAllChecked = checks.age && checks.service && checks.privacy;
