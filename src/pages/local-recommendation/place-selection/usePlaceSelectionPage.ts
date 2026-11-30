@@ -21,7 +21,8 @@ function usePlaceSelectionPageState() {
   const isEditingCourse = useLocalRecommendationStore(
     (state) => state.draft.editingCourseId !== null
   );
-  const { setQuery, searchResults, isLoading, hasError } = usePlaceSearch();
+  const { query, setQuery, searchResults, isLoading, hasError } =
+    usePlaceSearch();
   const {
     selectedPlaces,
     selectedPlaceIds,
@@ -67,6 +68,7 @@ function usePlaceSelectionPageState() {
 
   return {
     day,
+    query,
     setQuery,
     searchResults,
     isLoading,

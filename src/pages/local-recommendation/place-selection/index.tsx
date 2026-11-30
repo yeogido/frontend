@@ -6,6 +6,7 @@ import { usePlaceSelectionPage } from './usePlaceSelectionPage';
 function PlaceSelectionPage() {
   const {
     day,
+    query,
     setQuery,
     searchResults,
     selectedPlaces,
@@ -29,6 +30,7 @@ function PlaceSelectionPage() {
   return (
     <>
       <PlaceSearchSection
+        query={query}
         searchResults={searchResults}
         selectedPlaceIds={selectedPlaceIds}
         day={day}

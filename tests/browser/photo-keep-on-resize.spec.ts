@@ -95,11 +95,17 @@ async function createPhotos(page: Page, count: number) {
   }, count);
 }
 
-/** 화면에 그려진 blob 사진 수 — img와 배경 이미지를 모두 센다. */
+/**
+ * 실제로 그려진 blob 사진 수. img는 불러오기까지 끝난 것만 세서, 요소만 남고
+ * 사진이 깨진 경우를 잡는다. 배경 이미지로 그리는 미리보기도 함께 센다.
+ */
 function countBlobPhotos(page: Page) {
   return page.evaluate(() => {
-    const images = [...document.querySelectorAll('img')].filter((image) =>
-      image.src.startsWith('blob:')
+    const images = [...document.querySelectorAll('img')].filter(
+      (image) =>
+        image.src.startsWith('blob:') &&
+        image.complete &&
+        image.naturalWidth > 0
     ).length;
     const backgrounds = [
       ...document.querySelectorAll<HTMLElement>('[style*="blob:"]'),
@@ -126,7 +132,10 @@ async function uploadAndSwitch(page: Page, path: string, photoCount: number) {
       }))
     );
 
-  await expect.poll(() => countBlobPhotos(page)).toBeGreaterThan(0);
+  // 올린 사진이 모두 보일 때까지 기다린 뒤, 그 수를 기준으로 삼는다.
+  await expect
+    .poll(() => countBlobPhotos(page))
+    .toBeGreaterThanOrEqual(photoCount);
   const uploadedCount = await countBlobPhotos(page);
 
   await page.setViewportSize(MOBILE);
@@ -146,4 +155,21 @@ test('여행 기록 사진은 데스크톱·모바일 전환 후에도 남는다
   page,
 }) => {
   await uploadAndSwitch(page, '/travel-record/photo-selection', 2);
+});
+
+test('장소 검색어는 데스크톱·모바일 전환 뒤에도 검색창에 남는다', async ({
+  page,
+}) => {
+  await setUpSession(page);
+  await page.setViewportSize(DESKTOP);
+  await page.goto('/local-recommendation/place-selection');
+
+  const searchField = page.getByLabel('장소명 검색').first();
+  await searchField.fill('해운대');
+
+  await page.setViewportSize(MOBILE);
+  await expect(page.getByLabel('장소명 검색').first()).toHaveValue('해운대');
+
+  await page.setViewportSize(DESKTOP);
+  await expect(page.getByLabel('장소명 검색').first()).toHaveValue('해운대');
 });

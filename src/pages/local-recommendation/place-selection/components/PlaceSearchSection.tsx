@@ -4,6 +4,8 @@ import SelectionResultCard from '../../components/SelectionResultCard';
 import type { PlaceItem } from '../types';
 
 interface PlaceSearchSectionProps {
+  /** 지금 검색어 — 데스크톱에서 넘어와도 검색창이 결과와 같은 검색어를 보여 준다. */
+  query: string;
   searchResults: PlaceItem[];
   selectedPlaceIds: Set<string>;
   onSearchChange: (query: string) => void;
@@ -14,6 +16,7 @@ interface PlaceSearchSectionProps {
 }
 
 function PlaceSearchSection({
+  query,
   searchResults,
   selectedPlaceIds,
   onSearchChange,
@@ -34,6 +37,7 @@ function PlaceSearchSection({
       searchPlaceholder="장소명을 검색해 주세요"
       searchLabel="장소명 검색"
       searchSuggestions={[]}
+      searchInitialQuery={query}
       items={searchResults}
       selectedItemIds={selectedPlaceIds}
       getItemId={(place) => place.id}
