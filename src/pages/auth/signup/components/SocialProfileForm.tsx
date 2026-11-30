@@ -13,6 +13,7 @@ import {
 } from '../hooks/useSocialProfileForm';
 
 import SelectField from './SelectField';
+import TermsConsentMobile from './TermsConsentMobile';
 
 
 // Figma 390 디자인 기준 리터럴 px. detail 페이지/SignupStart와 같은 방식으로
@@ -98,9 +99,9 @@ function SocialProfileForm({
     setBirthYear,
     nicknameError,
     isFormComplete,
-    isSubmitting,
     submitError,
     handleSubmit,
+    consent,
   } = useSocialProfileForm({ temporaryToken, defaultName });
 
 
@@ -137,6 +138,10 @@ function SocialProfileForm({
         </section>
       </main>
     );
+  }
+
+  if (consent.step === 'consent') {
+    return <TermsConsentMobile consent={consent} />;
   }
 
   const inputStyle = {
@@ -312,7 +317,7 @@ function SocialProfileForm({
 
           <button
             type="submit"
-            disabled={!isFormComplete || isSubmitting}
+            disabled={!isFormComplete}
             className="w-full disabled:cursor-not-allowed disabled:bg-gray-2 disabled:text-gray-3 enabled:bg-main-5 font-bold enabled:text-white"
             style={{
               marginTop: s(SUBMIT_MARGIN_TOP),
@@ -321,7 +326,7 @@ function SocialProfileForm({
               fontSize: s(SUBMIT_FONT_SIZE),
             }}
           >
-            {isSubmitting ? '가입 처리 중...' : '여기도 시작하기'}
+            다음
           </button>
         </form>
       </section>

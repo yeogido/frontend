@@ -16,6 +16,7 @@ import {
   SOCIAL_GENDERS,
   useSocialProfileForm,
 } from '../hooks/useSocialProfileForm';
+import TermsConsentDesktop from './TermsConsentDesktop';
 
 // Figma 1440 데스크톱 시안(5691:922, 5691:1090) 기준 리터럴 px.
 const BADGE_ICON_SIZE = 24;
@@ -49,9 +50,9 @@ function SocialProfileDesktopForm({
     setBirthYear,
     nicknameError,
     isFormComplete,
-    isSubmitting,
     submitError,
     handleSubmit,
+    consent,
   } = useSocialProfileForm({ temporaryToken, defaultName });
 
   if (!temporaryToken) {
@@ -71,6 +72,10 @@ function SocialProfileDesktopForm({
         </div>
       </AuthDesktopLayout>
     );
+  }
+
+  if (consent.step === 'consent') {
+    return <TermsConsentDesktop consent={consent} />;
   }
 
   return (
@@ -184,10 +189,10 @@ function SocialProfileDesktopForm({
 
             <button
               type="submit"
-              disabled={!isFormComplete || isSubmitting}
+              disabled={!isFormComplete}
               className={AUTH_SUBMIT_BUTTON_CLASS}
             >
-              {isSubmitting ? '가입 처리 중...' : '여기도 시작하기'}
+              다음
             </button>
           </div>
         </div>

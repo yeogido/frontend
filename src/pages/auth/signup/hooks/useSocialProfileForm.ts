@@ -8,7 +8,9 @@ import { useRegions } from '../../../../hooks/useRegions';
 import { useAuthStore } from '../../../../store/auth.store';
 import { consumeTravelShareReturn } from '../../../travel-record/utils/travelShareLoginReturn';
 import type { SocialGender } from '../../../../types/auth.type';
+import type { TermsAgreementRequest } from '../../../../types/terms.type';
 import { getNicknameError } from '../../../../utils/nickname';
+import { useSignupConsent } from './useSignupConsent';
 
 export const SOCIAL_GENDERS: { label: string; value: SocialGender }[] = [
   { label: '여성', value: 'FEMALE' },
@@ -56,7 +58,6 @@ export function useSocialProfileForm({
   const [regionId, setRegionId] = useState('');
   const [gender, setGender] = useState('');
   const [birthYear, setBirthYear] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const nicknameError = getNicknameError(name);
 
@@ -66,7 +67,9 @@ export function useSocialProfileForm({
     gender.trim().length > 0 &&
     birthYear.trim().length > 0;
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  // 폼의 "다음". 약관 동의 화면으로 넘기기만 하고, 가입 API는 약관 화면의
+  // "여기도 시작하기"(completeSignup)에서 부른다.
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!isFormComplete || !temporaryToken) {
@@ -74,28 +77,39 @@ export function useSocialProfileForm({
     }
 
     setSubmitError('');
-    setIsSubmitting(true);
+    consent.next();
+  };
 
-    try {
-      const result = await completeSocialSignup({
-        temporaryToken,
-        name: name.trim(),
-        gender: gender as SocialGender,
-        birthYear,
-        regionId: Number(regionId),
-      });
+  // 실패하면 throw하고, 어디에 보여 줄지는 약관 흐름(useSignupConsent)이 정한다.
+  const completeSignup = async (agreements: TermsAgreementRequest[]) => {
+    if (!temporaryToken) {
+      return;
+    }
 
-      setAuth(result);
-      navigate(consumeTravelShareReturn());
-    } catch (error) {
+    const result = await completeSocialSignup({
+      temporaryToken,
+      name: name.trim(),
+      gender: gender as SocialGender,
+      birthYear,
+      regionId: Number(regionId),
+      agreements,
+    });
+
+    setAuth(result);
+    // 약관 항목을 바꿔 치워, 뒤로 가기가 폼이 비어 있는 약관 항목으로 가지 않게 한다.
+    navigate(consumeTravelShareReturn(), { replace: true });
+  };
+
+  // 약관과 무관한 가입 오류는 폼에 보여 준다(AUTH4003 등 기존 매핑 그대로).
+  const consent = useSignupConsent({
+    submit: completeSignup,
+    reportFormError: (error) => {
       const code = isNormalizedApiError(error) ? error.code : undefined;
       const mappedMessage = code ? SIGNUP_ERROR_MESSAGES[code] : undefined;
 
       setSubmitError(mappedMessage ?? DEFAULT_ERROR_MESSAGE);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+    },
+  });
 
   return {
     regionsData,
@@ -109,8 +123,8 @@ export function useSocialProfileForm({
     setBirthYear,
     nicknameError,
     isFormComplete,
-    isSubmitting,
     submitError,
     handleSubmit,
+    consent,
   };
 }
